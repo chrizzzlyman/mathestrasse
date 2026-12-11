@@ -92,14 +92,15 @@ Vorhandene Aufgabenformate (`art`):
 | `raetselwort` | Haus 12: `{ wort, bild, zeilen: [{ a, b, buchstabe }] }`, jede Rechnung schenkt einen Buchstaben (`L.loesungswort()`) |
 | `kette` | Haus 12: `a`, `b`, `mit`; die Rechenschritte (`L.kettenSchritte`) liegen als Karten in der richtigen Reihenfolge (`L.kette(mit)`) |
 | `rennauto` | Haus 12: `a`, `b`, `mit`, `optionen` (4 Startnummern, eine richtig); das Auto mit dem richtigen Ergebnis fährt los (`L.rennautoSchritte(mit)`). Das Zimmer `schritt-ballons` zeigt dieses Format, behält aber seine Kennung, damit der Fortschritt bleibt |
+| `bogenschiessen` | Haus 12: `a`, `b`, `mit`, `optionen` (5 Scheiben, eine richtig); der Pfeil fliegt zur gewählten Scheibe (`L.bogenSchritte(mit)`). Das Zimmer `mit-ballons` zeigt dieses Format und behält seine Kennung |
 | `route` | Haus 12: `a`, `b`, `mit`, `chips`; Sprünge auf dem Zahlenstrahl, jeder Chip nur einmal (`L.route(mit)`) |
 | `tresor` | Haus 12: `a`, `b`, `c`; Platzhalteraufgabe `a − ? = c` mit Zahlenschloss (`L.tresor()`) |
-| `geschichte` | Haus 12: `a`, `b`, `typ` (`weg`: Rest gesucht, `rest`: gesucht ist, wie viele weg sind; beide führen zu `a − b`), `text`, `antwort`, `optionen`; erst die Rechnung wählen, dann rechnen (`L.geschichte(mit)`) |
+| `geschichte` | Haus 12: `a`, `b`, `typ` (`weg`: Rest gesucht, passende Gleichung `a − b = ?`; `rest`: gesucht ist, wie viele weg sind, passende Gleichung `a − ? = b`; beide führen zu `a − b` für die Lücke), `text`, `antwort`, `optionen` (4 ganze Gleichungen als `{ text, ok, tipp }`); erst die Gleichung wählen, dann rechnen (`L.geschichte(mit)`) |
 
 Die Formate von `anzahlen` bis `stellenraetsel` (und `karten`) stehen in `js/uebungen-stellen.js`,
 die ab `paeckchen` (Plus und Minus) in `js/uebungen-rechnen.js`,
 die halbschriftlichen aus Haus 12 in `js/uebungen-halbschriftlich.js` (nutzt die Bausteine aus `MH.bausteine.rechnen`),
-die Spielformate aus Haus 12 (`raetselwort`, `kette`, `route`, `rennauto`, `tresor`, `geschichte`) in `js/uebungen-spiele.js`.
+die Spielformate aus Haus 12 (`raetselwort`, `kette`, `route`, `rennauto`, `bogenschiessen`, `tresor`, `geschichte`) in `js/uebungen-spiele.js`.
 
 ## Abzeichen
 

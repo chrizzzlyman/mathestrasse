@@ -260,6 +260,14 @@ const pruefe = {
     }
     if (a.wie !== 'lesen') a.bank.filter((w) => !a.karten.includes(w)).forEach((w) => assert(!a.karten.includes(w)));
   },
+  bogenschiessen(a) {
+    halbArt(a);
+    assert.strictEqual(a.op, '-');
+    assert.strictEqual(a.optionen.length, 5, 'fünf Scheiben');
+    assert.strictEqual(new Set(a.optionen).size, 5);
+    assert.strictEqual(a.optionen.filter((n) => n === a.a - a.b).length, 1, 'genau eine richtige Scheibe');
+    a.optionen.forEach((n) => assert(n > 0 && n <= 999, 'Zahl auf der Scheibe ' + n));
+  },
   rennauto(a) {
     halbArt(a);
     assert.strictEqual(a.op, '-');
@@ -376,10 +384,19 @@ const pruefe = {
     // keine Ergänzungs- oder Vergleichsfragen („fehlen noch“, „mehr“, „dazu“): daraus würde eine Plusaufgabe
     assert(!/fehlen|\bmehr\b|dazu|zusammen|insgesamt/i.test(a.text), 'Geschichte führt zu Plus: ' + a.text);
     if (a.typ === 'rest') assert(/viel/i.test(a.text) || /Dann kamen/.test(a.text), 'rest-Geschichte: Anfang, Weggang, Rest');
-    assert.strictEqual(a.optionen.length, 3);
+    // ganze Gleichungen zur Auswahl, auch mit Platzhalter: weg → a − b = ?, rest → a − ? = b
+    assert.strictEqual(a.optionen.length, 4);
+    assert.strictEqual(new Set(a.optionen.map((o) => o.text)).size, 4, 'Gleichungen doppelt');
+    a.optionen.forEach((o) => assert(/=/.test(o.text), 'Gleichung ohne Gleichheitszeichen: ' + o.text));
     const ok = a.optionen.filter((o) => o.ok);
     assert.strictEqual(ok.length, 1);
-    assert(ok[0].op === '-' && ok[0].a === a.a && ok[0].b === a.b);
+    const M = '\u2212';
+    assert.strictEqual(ok[0].text, a.typ === 'weg' ? `${a.a} ${M} ${a.b} = ?` : `${a.a} ${M} ? = ${a.b}`, 'passende Gleichung');
+    // Mathematisch richtige Gleichungen (Ergänzen b + ? = a, Unterschied a − b = ? bei „rest“) dürfen nie als falsch gelten
+    a.optionen.filter((o) => !o.ok).forEach((o) => {
+      assert.notStrictEqual(o.text, `${a.b} + ? = ${a.a}`);
+      if (a.typ === 'rest') assert.notStrictEqual(o.text, `${a.a} ${M} ${a.b} = ?`);
+    });
     a.optionen.filter((o) => !o.ok).forEach((o) => assert(o.tipp && o.tipp.length > 10, 'Tipp fehlt'));
     assert(new RegExp(`\\b${a.a}\\b`).test(a.text) && new RegExp(`\\b${a.b}\\b`).test(a.text), 'Zahlen fehlen im Text');
     assert(new RegExp(`\\b${a.a - a.b}\\b`).test(a.antwort), 'Antwort nennt das Ergebnis nicht');

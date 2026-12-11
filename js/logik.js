@@ -725,8 +725,9 @@
   L.tresor = () => { const t = L.platzAufgabe(); return { art: 'tresor', a: t.a, b: t.b, c: t.a - t.b }; };
 
   /* Rechengeschichten: Es wird immer etwas weniger, also rechnet man a − b.
-   * weg:  Am Anfang a, b gehen weg, gefragt ist der Rest (c).
-   * rest: Am Anfang a, viele gehen weg, übrig bleiben b, gefragt ist, wie viele weg sind (c). */
+   * weg:  Am Anfang a, b gehen weg, gefragt ist der Rest (c).  Passende Gleichung: a − b = ?
+   * rest: Am Anfang a, viele gehen weg, übrig bleiben b, gefragt ist, wie viele weg sind (c).  Passende Gleichung: a − ? = b
+   * Zur Auswahl stehen immer ganze Gleichungen, auch mit Platzhalter. */
   L.GESCHICHTEN = [
     { bild: 'brick',
       weg: 'Auf der Baustelle liegen {a} Ziegelsteine. {b} Ziegelsteine werden verbaut. Wie viele Ziegelsteine liegen noch da?',
@@ -760,20 +761,34 @@
   L.GESCHICHTEN_FEHLER = {
     plus: {
       weg: 'Es wird etwas weggenommen. Das heißt minus.',
-      rest: 'Am Anfang waren es mehr als jetzt. Was weggegangen ist, findest du mit minus.',
+      rest: 'Es ist etwas weggegangen. Es wurde also weniger. Das heißt minus.',
     },
     umgekehrt: 'Du kannst nicht mehr wegnehmen, als da ist. Die große Zahl steht vorn.',
+    // Platzhalter an der falschen Stelle
+    luecke: 'Wie viele weggehen, steht schon in der Geschichte. Gesucht ist, wie viele übrig bleiben.',
+    anfang: 'Am Anfang waren es mehr. Diese Zahl steht ganz vorn.',
   };
+  // Zur Geschichte gehört eine Gleichung: weg → a − b = ?, rest → a − ? = b. Beide ergeben a − b für die Lücke.
   L.geschichte = (mit) => {
     const g = L.eins(L.GESCHICHTEN), typ = L.eins(['weg', 'rest']);
-    const t = L.halbAufgabe(mit), c = t.a - t.b;
-    const fuelle = (text) => text.replace('{a}', t.a).replace('{b}', t.b).replace('{c}', c);
-    const optionen = L.misch([
-      { op: '-', a: t.a, b: t.b, ok: true },
-      { op: '+', a: t.a, b: t.b, ok: false, tipp: L.GESCHICHTEN_FEHLER.plus[typ] },
-      { op: '-', a: t.b, b: t.a, ok: false, tipp: L.GESCHICHTEN_FEHLER.umgekehrt },
-    ]);
-    return { art: 'geschichte', a: t.a, b: t.b, mit, bild: g.bild, typ, text: fuelle(g[typ]), antwort: fuelle(g.satz[typ]), optionen };
+    const t = L.halbAufgabe(mit), c = t.a - t.b, { a, b } = t;
+    const M = L.OP['-'];
+    const fuelle = (text) => text.replace('{a}', a).replace('{b}', b).replace('{c}', c);
+    const gl = (text, ok, tipp) => ({ text, ok, tipp });
+    const optionen = L.misch(typ === 'weg'
+      ? [
+        gl(`${a} ${M} ${b} = ?`, true),
+        gl(`${a} + ${b} = ?`, false, L.GESCHICHTEN_FEHLER.plus.weg),
+        gl(`${a} ${M} ? = ${b}`, false, L.GESCHICHTEN_FEHLER.luecke),
+        gl(`${b} ${M} ${a} = ?`, false, L.GESCHICHTEN_FEHLER.umgekehrt),
+      ]
+      : [
+        gl(`${a} ${M} ? = ${b}`, true),
+        gl(`${a} + ? = ${b}`, false, L.GESCHICHTEN_FEHLER.plus.rest),
+        gl(`? ${M} ${a} = ${b}`, false, L.GESCHICHTEN_FEHLER.anfang),
+        gl(`${b} ${M} ? = ${a}`, false, L.GESCHICHTEN_FEHLER.umgekehrt),
+      ]);
+    return { art: 'geschichte', a, b, mit, bild: g.bild, typ, text: fuelle(g[typ]), antwort: fuelle(g.satz[typ]), optionen };
   };
 
   /* ---------- Falsche Ergebnisse, die zu typischen Fehlern gehören ---------- */
@@ -807,6 +822,9 @@
   // dieselben Aufgaben mit anderer Darstellung: vier Rennautos, nur eines hat die richtige Startnummer
   L.halbRennauto = (t) => Object.assign({ art: 'rennauto', op: '-', optionen: L.misch([t.a - t.b, ...L.halbFalsche(t.a, t.b).slice(0, 3)]) }, t);
   L.rennautoSchritte = (mit) => L.halbRennauto(L.halbAufgabe(mit));
+  // dasselbe mit Bogenschießen: fünf Zielscheiben, auf eine davon trifft der Pfeil
+  L.halbBogen = (t) => Object.assign({ art: 'bogenschiessen', op: '-', optionen: L.misch([t.a - t.b, ...L.halbFalsche(t.a, t.b).slice(0, 4)]) }, t);
+  L.bogenSchritte = (mit) => L.halbBogen(L.halbAufgabe(mit));
 
   // Friedas Rechnungen mit Schritten: zwei von vier sind falsch
   L.friedaHalb = (mit) => {

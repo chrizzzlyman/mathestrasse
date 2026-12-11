@@ -19,9 +19,9 @@
     const [a, b] = text.split('-').map(Number);
     return { art: 'schritte', material, a, b, mit: L.schrittFolge(a, b).mit };
   };
-  const ballons = (text) => {
+  const bogen = (text) => {
     const [a, b] = text.split('-').map(Number);
-    return L.halbBallons({ a, b, mit: L.schrittFolge(a, b).mit });
+    return L.halbBogen({ a, b, mit: L.schrittFolge(a, b).mit });
   };
   const rennen = (text) => {
     const [a, b] = text.split('-').map(Number);
@@ -137,8 +137,9 @@
             aufgaben: (erst) => imHeft(erst ? ['232-123', '453-235', '871-349', '835-517'].map(schritte(false)) : [], () => L.schritte(true, false), 4),
           },
           {
-            id: 'mit-ballons', bild: 'balloon', titel: 'Zerlegungs-Ballons', auftrag: 'Lass den richtigen Ballon platzen!',
-            aufgaben: (erst) => imHeft(erst ? ['485-326', '622-514', '837-429', '748-539'].map(ballons) : [], () => L.ballonSchritte(true), 7),
+            // Kennung bleibt „mit-ballons“, damit der Fortschritt der Kinder erhalten bleibt; gespielt wird Bogenschießen
+            id: 'mit-ballons', bild: 'bow-and-arrow', titel: 'Bogenschießen', auftrag: 'Schieße auf das richtige Ergebnis!',
+            aufgaben: (erst) => imHeft(erst ? ['485-326', '622-514', '837-429', '748-539'].map(bogen) : [], () => L.bogenSchritte(true), 7),
           },
           {
             id: 'platzhalter', bild: 'puzzle-piece', titel: 'Platzhalter', auftrag: 'Welche Zahl wird abgezogen?',

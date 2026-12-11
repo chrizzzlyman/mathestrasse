@@ -253,7 +253,7 @@
         'aria-label': `Auto mit der Nummer ${n}`,
       }, el('span', { class: 'autobild', html: AUTO }), el('b', { class: 'startnummer' }, n));
       autos.push(k);
-      const spur = el('div', { class: 'rennspur' }, el('span', { class: 'ziellinie', 'aria-hidden': 'true' }), k);
+      const spur = el('div', { class: 'rennspur' }, k);
       k.addEventListener('click', () => {
         if (n === richtig) {
           autos.forEach((x) => { x.disabled = true; });
@@ -261,7 +261,7 @@
           loch.textContent = n;
           loch.classList.add('gefunden');
           MH.ton('plopp');
-          timer.push(setTimeout(() => api.richtig(`${rechentext(a)} = ${richtig}.`), ruhig ? 0 : 1500));
+          timer.push(setTimeout(() => api.richtig(`${rechentext(a)} = ${richtig}.`), ruhig ? 0 : 2000));
         } else {
           wackeln(k);
           k.disabled = true;
@@ -272,10 +272,104 @@
       });
       return spur;
     });
-    feld.append(el('p', { class: 'rterm gross' }, `${rechentext(a)} = `, loch), el('div', { class: 'rennbahn' }, spuren));
+    feld.append(el('p', { class: 'rterm gross' }, `${rechentext(a)} = `, loch), el('div', { class: 'rennbahn', role: 'group', 'aria-label': 'Rennstraße' }, el('span', { class: 'zielraum', 'aria-hidden': 'true' }), spuren));
   };
   MH.auftraege.rennauto = () => 'Lass das richtige Auto losfahren!';
   MH.vorlesetexte.rennauto = (a) => gesprochen(rechentext(a)) + '.';
+
+  /* ---------- Bogenschießen: Der Pfeil fliegt zur Zielscheibe mit dem Ergebnis ---------- */
+  const PFEIL = '<svg viewBox="0 0 64 14" focusable="false" aria-hidden="true"><path d="M3 7H55" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/>'
+    + '<path d="M54 2.2L64 7L54 11.8Z" fill="#59627a"/><path d="M3 7L10 1.6M3 7L10 12.4M9 7L16 1.6M9 7L16 12.4" stroke="#e8334a" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>';
+  const BOGEN = '<svg viewBox="0 0 44 96" focusable="false" aria-hidden="true"><path d="M12 6Q42 48 12 90" fill="none" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M12 6V90" stroke="#efe8d6" stroke-width="1.6"/><rect x="23" y="42" width="9" height="12" rx="3" fill="#c98a4a"/></svg>';
+  const SCHEIBE = '<svg viewBox="0 0 100 100" focusable="false" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#9a6a3a"/><circle cx="50" cy="50" r="43" fill="#f6f1e1"/>'
+    + '<circle cx="50" cy="50" r="35" fill="#2b3a67"/><circle cx="50" cy="50" r="27" fill="#2f8ae6"/><circle cx="50" cy="50" r="19" fill="#e8334a"/><circle cx="50" cy="50" r="10" fill="#ffd23f"/></svg>';
+
+  U.bogenschiessen = (feld, a, api) => {
+    const richtig = L.rechne(a.a, a.op, a.b);
+    const ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let weg = false, laeuft = false;
+    const flug = new Set();
+    MH.beimVerlassen(() => { weg = true; flug.forEach((f) => f.cancel()); });
+    const loch = el('span', { class: 'loch' }, '?');
+    const bereit = el('span', { class: 'pfeil bereit', html: PFEIL, 'aria-hidden': 'true' });
+    const schuetze = el('div', { class: 'schuetze', 'aria-hidden': 'true' }, el('span', { class: 'bogenbild', html: BOGEN }), bereit);
+    const scheiben = [];
+    const platz = el('div', { class: 'schiessplatz', role: 'group', 'aria-label': 'Schießstand' });
+
+    // Der Pfeil fliegt in einem Bogen von der Sehne zur Mitte der Scheibe. Rückgabe: Winkel beim Aufprall.
+    const schiesse = (scheibe) => new Promise((fertig) => {
+      const szene = platz.getBoundingClientRect();
+      const bild = scheibe.querySelector('.scheibenbild').getBoundingClientRect();
+      const nock = bereit.getBoundingClientRect();
+      const von = { x: nock.right - szene.left, y: nock.top + nock.height / 2 - szene.top };
+      const ziel = { x: bild.left + bild.width / 2 - szene.left, y: bild.top + bild.height / 2 - szene.top };
+      const entfernung = Math.hypot(ziel.x - von.x, ziel.y - von.y);
+      const steuer = { x: (von.x + ziel.x) / 2, y: Math.min(von.y, ziel.y) - (Math.min(entfernung * 0.3, 130) + 14) };
+      const punkt = (t) => ({
+        x: (1 - t) ** 2 * von.x + 2 * (1 - t) * t * steuer.x + t * t * ziel.x,
+        y: (1 - t) ** 2 * von.y + 2 * (1 - t) * t * steuer.y + t * t * ziel.y,
+      });
+      const winkel = (t) => Math.atan2(
+        2 * (1 - t) * (steuer.y - von.y) + 2 * t * (ziel.y - steuer.y),
+        2 * (1 - t) * (steuer.x - von.x) + 2 * t * (ziel.x - steuer.x));
+      const aufprall = Math.max(-1.05, Math.min(1.05, winkel(1)));
+      if (ruhig || !platz.animate) { fertig(aufprall); return; }
+      const pfeil = el('span', { class: 'pfeil fliegt', html: PFEIL, 'aria-hidden': 'true' });
+      platz.append(pfeil);
+      const w = pfeil.getBoundingClientRect().width, h = pfeil.getBoundingClientRect().height;
+      const lage = (p, ang) => ({ transform: `translate(${p.x - w}px, ${p.y - h / 2}px) rotate(${ang}rad)` });
+      const stufen = Array.from({ length: 26 }, (_, i) => { const t = i / 25; return lage(punkt(t), winkel(t)); });
+      bereit.classList.add('weg');
+      const f = pfeil.animate([lage(von, 0), lage(von, winkel(0)), ...stufen],
+        { duration: 650 + Math.min(entfernung, 700) * 0.7, easing: 'linear', fill: 'forwards' });
+      flug.add(f);
+      const ende = () => { flug.delete(f); pfeil.remove(); fertig(aufprall); };
+      f.onfinish = ende;
+      f.oncancel = () => { flug.delete(f); pfeil.remove(); };
+    });
+
+    a.optionen.forEach((n) => {
+      const bildKnoten = el('span', { class: 'scheibenbild', html: SCHEIBE });
+      const scheibe = el('button', {
+        type: 'button', class: 'scheibe', 'aria-label': `Zielscheibe mit der Zahl ${n}`,
+      }, bildKnoten, el('b', { class: 'scheibenschild' }, n));
+      scheibe.addEventListener('click', () => {
+        if (laeuft || weg) return;
+        laeuft = true;
+        scheibe.disabled = true;
+        schiesse(scheibe).then((ang) => {
+          if (weg) return;
+          const stecker = el('span', { class: 'steckpfeil', html: PFEIL, 'aria-hidden': 'true', style: `--w:${ang}rad` });
+          bildKnoten.append(stecker);
+          if (stecker.animate && !ruhig) {
+            const stand = (d) => ({ transform: `translate(-100%, -50%) rotate(${ang + d}rad)` });
+            stecker.animate([stand(0), stand(0.07), stand(-0.05), stand(0.03), stand(0)], { duration: 420, easing: 'ease-out' });
+          }
+          MH.ton('plopp');
+          if (n === richtig) {
+            scheiben.forEach((x) => { x.disabled = true; });
+            scheibe.classList.add('treffer');
+            loch.textContent = n;
+            loch.classList.add('gefunden');
+            const t = setTimeout(() => { if (!weg) api.richtig(`${rechentext(a)} = ${richtig}.`); }, ruhig ? 0 : 550);
+            MH.beimVerlassen(() => clearTimeout(t));
+          } else {
+            scheibe.classList.add('daneben');
+            bereit.classList.remove('weg');
+            laeuft = false;
+            wackeln(scheibe);
+            api.falsch(L.rechenHinweis(a.a, a.op, a.b, n));
+          }
+        });
+      });
+      scheiben.push(scheibe);
+    });
+    platz.append(el('div', { class: 'scheibenreihe' }, scheiben), schuetze);
+    feld.append(el('p', { class: 'rterm gross' }, `${rechentext(a)} = `, loch), platz);
+  };
+  MH.auftraege.bogenschiessen = () => 'Schieße auf das richtige Ergebnis!';
+  MH.vorlesetexte.bogenschiessen = (a) => gesprochen(rechentext(a)) + '.';
 
   /* ---------- Tresor: Drehe die Räder auf den Code, der in die Lücke gehört ---------- */
   U.tresor = (feld, a, api) => {
@@ -330,11 +424,12 @@
   /* ---------- Rechengeschichte: erst die passende Rechnung wählen, dann rechnen ---------- */
   U.geschichte = (feld, a, api) => {
     const c = a.a - a.b;
+    const rest = a.typ === 'rest';   // gesucht ist, wie viele weg sind: a − ? = b
     const bilder = el('div', { class: 'erzaehlbilder', 'aria-hidden': 'true' }, Array.from({ length: 4 }, () => el('img', { src: bildSrc(a.bild), alt: '' })));
     const text = el('p', { class: 'erzaehlung' }, a.text);
     const rechnen = el('div', { class: 'zweiter-schritt', hidden: true });
     const wahl = el('div', { class: 'rechnungswahl' }, a.optionen.map((o) => {
-      const k = knopf(`${o.a} ${o.op === '-' ? MINUS : '+'} ${o.b}`, () => {
+      const k = knopf(o.text, () => {
         if (!o.ok) {
           k.classList.add('falsch');
           k.disabled = true;
@@ -346,17 +441,21 @@
         k.classList.add('richtig');
         wahl.querySelectorAll('button').forEach((b) => { b.disabled = true; });
         const l = luecke(c);
-        const zeile = el('div', { class: 'rzeile' }, zahl(a.a), zeichen(MINUS), zahl(a.b), zeichen('='), l.knoten);
+        const zeile = el('div', { class: 'rzeile' }, rest
+          ? [zahl(a.a), zeichen(MINUS), l.knoten, zeichen('='), zahl(a.b)]
+          : [zahl(a.a), zeichen(MINUS), zahl(a.b), zeichen('='), l.knoten]);
         const pad = rechenpult(api, [{
-          zeile, luecken: [l], hinweis: (_, [t]) => L.halbHinweis(a.a, a.b, t), geschafft: () => faerbe(l.knoten, c, 'E'),
-        }], () => api.richtig(`${a.a} ${MINUS} ${a.b} = ${c}. ${a.antwort}`));
-        rechnen.append(el('p', { class: 'frage' }, 'Rechne in Schritten!'), pultMitBlatt(el('div', { class: 'rblatt' }, zeile), pad));
+          zeile, luecken: [l],
+          hinweis: (_, [t]) => (rest ? `Die fehlende Zahl ist der Unterschied: Rechne ${a.a} ${MINUS} ${a.b}. ` : '') + L.halbHinweis(a.a, a.b, t),
+          geschafft: () => faerbe(l.knoten, c, 'E'),
+        }], () => api.richtig(`${rest ? `${a.a} ${MINUS} ${c} = ${a.b}` : `${a.a} ${MINUS} ${a.b} = ${c}`}. ${a.antwort}`));
+        rechnen.append(el('p', { class: 'frage' }, rest ? 'Welche Zahl fehlt? Rechne in Schritten!' : 'Rechne in Schritten!'), pultMitBlatt(el('div', { class: 'rblatt' }, zeile), pad));
         rechnen.hidden = false;
         insBild(rechnen);
       }, 'wahl rechnung');
       return k;
     }));
-    feld.append(bilder, text, el('p', { class: 'frage' }, 'Welche Rechnung passt zur Geschichte?'), wahl, rechnen);
+    feld.append(bilder, text, el('p', { class: 'frage' }, 'Welche Gleichung passt zur Geschichte?'), wahl, rechnen);
   };
   MH.auftraege.geschichte = () => 'Löse die Rechengeschichte!';
   MH.vorlesetexte.geschichte = (a) => a.text;

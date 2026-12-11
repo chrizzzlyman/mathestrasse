@@ -444,13 +444,13 @@
         const baum = el('div', { class: 'zerlegbaum portionen', role: 'group', 'aria-label': `Zerlege die ${r.summe} in zwei Portionen` },
           el('span', { class: 'zbzahl' }, r.summe),
           el('span', { class: 'zbast', 'aria-hidden': 'true', html: ast }),
-          el('div', { class: 'zbteil links' }, l1.knoten, el('span', { class: 'zbname p1' }, '1. Portion', el('small', {}, 'bis zum Zehner'))),
-          el('div', { class: 'zbteil rechts' }, l2.knoten, el('span', { class: 'zbname p2' }, '2. Portion', el('small', {}, 'der Rest'))));
+          el('div', { class: 'zbteil links' }, l1.knoten, el('span', { class: 'zbname p1' }, '1. Portion')),
+          el('div', { class: 'zbteil rechts' }, l2.knoten, el('span', { class: 'zbname p2' }, '2. Portion')));
         const weiter = el('p', { class: 'zerlegweiter', hidden: true }, `Jetzt nimmst du erst ${r.e1} weg und dann ${r.e2}.`);
         return {
           zeile: el('div', { class: 'zerlegkarte', hidden: true },
             el('span', { class: 'zerlegmarke' }, 'Zerlege'),
-            el('p', { class: 'zerlegfrage' }, `Von ${f.r2} sollst du ${r.summe} wegnehmen. Bei den Einern sind aber nur ${L.stellen(f.r2).e} da. Nimm die ${r.summe} deshalb in zwei Portionen weg:`),
+            el('p', { class: 'zerlegfrage' }, `Bei den Einern sind nur ${L.stellen(f.r2).e} da. Nimm die ${r.summe} in zwei Portionen weg: erst bis zum vollen Zehner, dann den Rest.`),
             baum, weiter),
           luecken: [l1, l2], hinweis: (l) => l.tipp, geschafft: () => { weiter.hidden = false; },
         };
@@ -638,7 +638,9 @@
         if (!STELLEN.every((s) => w.liegt(s) === soll[s])) return;
         w.festlegen();
         w.sperre();
-        w.korb.hidden = true;
+        // Der Korb bleibt sichtbar: Daran sehen die Kinder, wie viel sie weggenommen haben
+        w.kopf('Das hast du weggenommen:');
+        w.korb.classList.add('weggenommen');
         w.hinweis.hidden = true;
         api.ruhe();
         MH.ton('plopp');
@@ -649,7 +651,11 @@
         }], () => api.richtig(`${a.a} ${MINUS} ${a.b} = ${c}. Du hast ${a.b} weggenommen.`));
         zweiter.append(el('p', { class: 'frage' }, 'Wie viel hast du weggenommen?'), pultMitBlatt(el('div', { class: 'rblatt' }, zeile), pad));
         zweiter.hidden = false;
-        insBild(zweiter);
+        // Korb und Frage sollen zusammen im Bild sein, damit man die Teile im Korb zählen kann
+        requestAnimationFrame(() => {
+          const oben = w.korb.getBoundingClientRect().top;
+          if (oben > 90 || oben < 60) window.scrollBy({ top: oben - 76, behavior: 'smooth' });
+        });
       },
     });
     const zweiter = el('div', { class: 'zweiter-schritt', hidden: true });
