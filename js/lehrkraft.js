@@ -83,6 +83,8 @@
       const { data, error } = await db.from('lehrkraefte').select('user_id');
       if (error) throw error;
       if (!data.length) return nichtFreigeschaltet(session.user);
+      // Browser bitten, die Notizen nicht von sich aus aufzuräumen (Chrome, Firefox; Safari entscheidet selbst)
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* egal */ }
       await lade();
       zeige();
     } catch (e) {
@@ -230,11 +232,15 @@
         type: 'text', value: namen[kind.id] || '', placeholder: 'Notiz, z. B. Vorname',
         'aria-label': `Notiz zu ${kennung(kind)}`,
       });
-      notiz.addEventListener('change', () => {
+      // bei jedem Tastendruck sichern: „change“ kommt erst beim Verlassen des Feldes und geht verloren,
+      // wenn die Seite vorher neu lädt oder das Tablet sie im Hintergrund beendet
+      const sichern = () => {
         const n = notizen();
         if (notiz.value.trim()) n[kind.id] = notiz.value.trim(); else delete n[kind.id];
         MH.merke('mh.notizen', n);
-      });
+      };
+      notiz.addEventListener('input', sichern);
+      notiz.addEventListener('change', sichern);
       return el('li', {},
         el('span', { class: 'wer' }, bild(kind), kennung(kind)),
         notiz,

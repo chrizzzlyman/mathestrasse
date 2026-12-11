@@ -23,6 +23,7 @@ Häuser und Material wirken räumlich (Vorderseite, Deckfläche, dunklere Seite)
 | Haus 10: Dach, Wand, helle Fläche | `#e8321f`, `#ffb4ae`, `#fff0ee` |
 | Haus 9: Dach, Wand, helle Fläche, Akzent | `#e8321f`, `#ade0fb`, `#e8f7ff`, `#4fb8ec` |
 | Haus 11: Dach, Wand, helle Fläche, Akzent | `#e8321f`, `#ffd094`, `#fff3e2`, `#ff8c2b` |
+| Haus 12: Dach, Wand, helle Fläche, Akzent | `#e8321f`, `#4a98ee`, `#e3f0ff`, `#1a73d9` |
 | Geheimschrift Quadrat, Strich, Punkt | `#249a2e`, `#b01d12`, `#1672dc` |
 
 Alle weiteren Werte stehen oben in `css/stil.css`.
@@ -58,11 +59,14 @@ Bekommt ein bestehendes Haus neue Zimmer, sind dort „Richtfest“ und „Goldh
 ## Beim nächsten Mathehaus
 
 - Eigene Farben über `farbe: { dach, wand, hell, akzent, rand, schatten, ring }`
-  (`akzent`: Streifen an Karten, `rand`: Nummernschild, `schatten`: Seitenwand, `ring`: `rot`, `blau`, `orange`, `gold`).
+  (`akzent`: Streifen an Karten, `rand`: Nummernschild, `schatten`: Seitenwand, `ring`: `rot`, `blau`, `tiefblau`, `orange`, `gold`).
 - Auf dem Schild an der Straße steht der Ich-Satz vom Deckblatt (`untertitel`, passt in zwei Zeilen,
   etwa 45 Zeichen). Der kurze `titel` erscheint in der Lehrkraft-Ansicht.
 - Material, das man bewegen kann, ziehen die Kinder selbst (`MH.ziehbar`); Antippen allein reicht dann nicht.
   Verwandlungen (z. B. Bündeln) sind Schritt für Schritt zu sehen.
+- Zimmertitel dürfen lang sein: die Kopfzeile im Zimmer lässt den Titel neben Knopf und Bild umbrechen
+  (`.uebungskopf h1`), auch auf dem Handy. Sehr lange Schildtexte (über 48 Zeichen) werden automatisch etwas kleiner gesetzt.
+- Zahlenstrahl-Bögen und farbige Schrittzahlen aus Haus 12 (`.strahl`, `.schrittnr`) sind für ähnliche Aufgaben wiederverwendbar.
 - Jedem Zimmer ein `bild` geben (siehe README).
 - Zwei besondere Abzeichen über `abzeichen` in der Haus-Datei festlegen.
 - Neue Bildschirme in Handy-, Tablet- (quer: ohne Scrollen bis „Prüfen“) und sehr breiter Größe ansehen:

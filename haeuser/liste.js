@@ -8,6 +8,7 @@
     'haus9.js',
     'haus10.js',
     'haus11.js',
+    'haus12.js',
   ];
 
   MH.haeuser = [];

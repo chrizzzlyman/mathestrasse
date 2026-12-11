@@ -554,7 +554,8 @@
         zuviel.forEach((y) => { y.k.classList.add('falsch'); y.k.setAttribute('aria-pressed', 'false'); });
         api.falsch(zuviel.length
           ? `${text(zuviel[0].z)} ist doch richtig.`
-          : 'Ein Fehler versteckt sich noch. Schau, welche Stelle sich geändert hat.');
+          : a.halb ? 'Ein Fehler versteckt sich noch. Rechne die Aufgaben in Schritten nach.'
+            : 'Ein Fehler versteckt sich noch. Schau, welche Stelle sich geändert hat.');
         return;
       }
       api.ruhe();
@@ -569,7 +570,7 @@
           zeile: el('div', { class: 'rzeile' }, zahl(z.a), zeichen(OP[z.op]), zahl(z.b), zeichen('='), l.knoten),
           luecken: [l],
           hinweis: (_, [x]) => L.rechenHinweis(z.a, z.op, z.b, x),
-          geschafft: () => faerbe(l.knoten, l.loesung, L.stelleVon(z.b)),
+          geschafft: () => { if (!a.halb) faerbe(l.knoten, l.loesung, L.stelleVon(z.b)); },
         };
       });
       const pad = rechenpult(api, gruppen, () => api.richtig('Gefunden und verbessert. Frieda sagt Danke!'));
@@ -583,4 +584,10 @@
   };
   MH.auftraege.friedafehler = () => 'Welche Rechnungen von Frieda sind falsch?';
   MH.vorlesetexte.friedafehler = (a) => a.zeilen.map((z) => gesprochen(`${rechentext(z)} = ${z.ergebnis}.`)).join(' ');
+
+  // Für die Übungen mit Schritten (Haus 12) in js/uebungen-halbschriftlich.js
+  MH.bausteine.rechnen = {
+    luecke, rechenpult, pultMitBlatt, spaltenBreiten, faerbe, zahl, zeichen, friedaSagt, insBild, rechentext, gesprochen,
+    anzahlen, TEIL, TEILE, menge,
+  };
 })();

@@ -310,7 +310,7 @@
   /* ---------- Abzeichen: Rosette mit Bild ---------- */
   Z.plakette = (bild, ring = 'gold') => {
     const [hell, dunkel] = {
-      gold: ['#ffd04d', '#d99a00'], rot: ['#ff7a6b', '#c4281a'], blau: ['#8fd6ff', '#2f8fc4'], orange: ['#ffb067', '#e0661c'],
+      gold: ['#ffd04d', '#d99a00'], rot: ['#ff7a6b', '#c4281a'], blau: ['#8fd6ff', '#2f8fc4'], orange: ['#ffb067', '#e0661c'], tiefblau: ['#7db4ff', '#1a5fc4'],
     }[ring] || ['#ffd04d', '#d99a00'];
     let zacken = '';
     for (let i = 0; i < 16; i++) {

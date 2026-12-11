@@ -480,12 +480,20 @@
       if (ist.h !== richtig.h || ist.e !== richtig.e) return 'Bei Zehnerzahlen ändern sich nur die Zehner. Hunderter und Einer bleiben gleich.';
       return `Rechne die Zehner: ${L.stellen(a).z} ${o} ${b / 10}.`;
     }
+    if (op === '-') return L.halbHinweis(a, b, getippt);
     return 'Rechne noch einmal Stelle für Stelle.';
   };
 
   // Hinweis, wenn in einer Zeile die Zahl an der Stelle `luecke` gesucht wird
   L.zeilenHinweis = ({ a, op, b, luecke }, getippt) => {
     const c = L.rechne(a, op, b);
+    if (luecke === 'b' && op === '-' && b >= 10 && L.stelleVon(b) === 'E') {
+      // Platzhalter hinten (Haus 12): die erste Stelle suchen, an der die Zahl nicht stimmt
+      const x = L.stellen(a), y = L.stellen(b), g = L.stellen(getippt), z = L.stellen(c);
+      const wort = { h: 'Hunderter', z: 'Zehner', e: 'Einer' };
+      const falsch = ['h', 'z', 'e'].find((s) => g[s] !== y[s]);
+      if (falsch) return `Schau auf die ${wort[falsch]}: ${x[falsch]} − ? = ${z[falsch]}. Welche Zahl fehlt?`;
+    }
     if (luecke === 'b') {
       return op === '+'
         ? `Wie viel kommt zu ${a} dazu, damit es ${c} sind? Vergleiche Stelle für Stelle.`
@@ -548,5 +556,141 @@
         return { a, op, b, ergebnis, stimmt };
       }),
     };
+  };
+  /* ---------- Halbschriftlich subtrahieren (Haus 12) ----------
+   * Nie ein Hunderterübergang. Stachelaufgabe: Die Einer des Minuenden reichen nicht.
+   * ohne Zerlegung: jede Ziffer des Minuenden ist größer als die des Subtrahenden.
+   * mit Zerlegung:  nur bei den Einern reicht es nicht, Zehner und Hunderter sind größer. */
+  L.einerReichen = (a, b) => a % 10 >= b % 10;
+  L.istStachel = (a, b) => b < 10 && a % 10 < b;
+
+  // zwei Ziffern x > y ≥ 1 (y höchstens 8)
+  const groesserKleiner = () => { const y = L.ganz(1, 8); return [L.ganz(y + 1, 9), y]; };
+
+  // Zwerg (7 − 4), Riese (37 − 4), Riesen-Riese (537 − 4): dieselben Einer, nichts ändert sich vorne
+  L.zwergRiese = () => {
+    const e = L.ganz(3, 9), b = L.ganz(1, e - 1);
+    const z = L.ganz(1, 9), h = L.ganz(1, 9);
+    return { art: 'zwergriese', zeilen: [{ a: e, b }, { a: z * 10 + e, b }, { a: L.zahl(h, z, e), b }], frage: L.eins(['Z', 'H']) };
+  };
+
+  // 243 − 8 wird zu 243 − 3 − 5 (erst bis zum vollen Zehner)
+  L.zerlegAufgabe = () => {
+    const e = L.ganz(1, 7), b = L.ganz(e + 1, 9);
+    return { art: 'zerlegen', a: L.zahl(L.ganz(1, 9), L.ganz(1, 9), e), b };
+  };
+
+  // Eine Zahl mit drei Subtrahenden, einer oder zwei davon sind Stachelaufgaben
+  L.stachelGruppe = () => {
+    const e = L.ganz(2, 7), stachel = L.eins([1, 2]);
+    const reicht = L.misch(Array.from({ length: e }, (_, i) => i + 1)).slice(0, 3 - stachel);
+    const nicht = L.misch(Array.from({ length: 9 - e }, (_, i) => e + 1 + i)).slice(0, stachel);
+    return { art: 'stachel', a: L.zahl(L.ganz(1, 9), L.ganz(1, 9), e), bs: L.misch([...reicht, ...nicht]) };
+  };
+
+  // Verändert sich der Zehner? (Stachel ja, sonst nein)
+  L.vorhersage = (stachel = L.eins([true, false])) => {
+    const e = stachel ? L.ganz(1, 8) : L.ganz(2, 9);
+    const b = stachel ? L.ganz(e + 1, 9) : L.ganz(1, e);
+    return { art: 'vorhersage', a: L.zahl(L.ganz(1, 9), L.ganz(1, 9), e), b };
+  };
+
+  // Subtrahend mit drei Ziffern; mit = true: bei den Einern reicht es nicht
+  L.halbAufgabe = (mit) => {
+    const [ah, bh] = groesserKleiner(), [az, bz] = groesserKleiner();
+    const be = mit ? L.ganz(2, 9) : L.ganz(1, 8);
+    const ae = mit ? L.ganz(1, be - 1) : L.ganz(be + 1, 9);
+    return { a: L.zahl(ah, az, ae), b: L.zahl(bh, bz, be), mit };
+  };
+
+  // die einzelnen Schritte: erst Hunderter, dann Zehner, dann Einer (mit Zerlegung in zwei Sprüngen)
+  L.schrittFolge = (a, b) => {
+    const x = L.stellen(a), y = L.stellen(b);
+    const r1 = a - y.h * 100, r2 = r1 - y.z * 10;
+    const mit = y.e > x.e;
+    const e1 = mit ? x.e : y.e; // bis zum vollen Zehner
+    return {
+      mit, r1, r2, e1, e2: mit ? y.e - x.e : 0,
+      zehner: mit ? r2 - x.e : r2 - y.e, // nach dem ersten Sprung
+      c: a - b,
+    };
+  };
+
+  L.schritte = (mit, material) => Object.assign({ art: 'schritte', material }, L.halbAufgabe(mit));
+
+  L.zerlegungswahl = (mit) => Object.assign({ art: 'zerlegungswahl' }, L.halbAufgabe(mit));
+
+  // Platzhalter: a − ? = c, alle Ziffern von c sind kleiner als die von a, also hat b nirgends eine Null
+  L.platzAufgabe = () => {
+    const x = [L.ganz(2, 9), L.ganz(1, 9), L.ganz(1, 9)];
+    const c = x.map((v, i) => (i === 0 && L.rng() < 0.15 ? 0 : L.ganz(0, v - 1)));
+    const cc = L.zahl(...c);
+    const a = L.zahl(...x);
+    return cc < 10 ? L.platzAufgabe() : { a, op: '-', b: a - cc, luecke: 'b' };
+  };
+  L.platzPaeckchen = (n = 4) => ({ art: 'paeckchen', zeilen: Array.from({ length: n }, () => L.platzAufgabe()) });
+  L.legeLuecke = () => { const t = L.platzAufgabe(); return { art: 'legeluecke', a: t.a, b: t.b }; };
+
+  /* ---------- Falsche Ergebnisse, die zu typischen Fehlern gehören ---------- */
+  L.halbFalsche = (a, b) => {
+    const x = L.stellen(a), y = L.stellen(b), c = a - b;
+    const typisch = [];
+    if (b < 10) {
+      typisch.push(a - b * 10, c - 10, c + 10, a + b);
+      if (x.e < b) typisch.push(L.zahl(x.h, x.z, b - x.e));
+    } else {
+      const r1 = a - y.h * 100, r2 = r1 - y.z * 10;
+      typisch.push(r2, r1 - y.e, a - y.z * 10 - y.e);
+      if (y.e > x.e) typisch.push(L.zahl(x.h - y.h, x.z - y.z, y.e - x.e), L.zahl(x.h - y.h, x.z - y.z, 10 + y.e - x.e));
+      typisch.push(c + 10, c - 10);
+    }
+    const gut = (w) => w > 0 && w <= 999 && w !== c;
+    const erst = L.misch([...new Set(typisch.filter(gut))]);
+    const rest = L.misch([...new Set([c + 1, c - 1, c + 10, c - 10, c + 100, c - 100, c + 11, c - 11].filter(gut))]);
+    return [...new Set([...erst.slice(0, 3), ...rest, ...erst.slice(3)])];
+  };
+
+  L.halbBallons = (t) => {
+    const falsch = L.halbFalsche(t.a, t.b).slice(0, 4);
+    return Object.assign({ art: 'ergebnisballons', op: '-', optionen: L.misch([t.a - t.b, ...falsch]) }, t);
+  };
+  L.ballonZwerg = () => {
+    const t = L.zwergRiese().zeilen[L.eins([1, 2])];
+    return L.halbBallons({ a: t.a, b: t.b });
+  };
+  L.ballonSchritte = (mit) => { const t = L.halbAufgabe(mit); return L.halbBallons(t); };
+
+  // Friedas Rechnungen mit Schritten: zwei von vier sind falsch
+  L.friedaHalb = (mit) => {
+    const aufgaben = Array.from({ length: 4 }, () => L.halbAufgabe(mit === 'mix' ? L.eins([true, false]) : mit));
+    const falsch = L.misch([0, 1, 2, 3]).slice(0, 2);
+    return {
+      art: 'friedafehler', halb: true,
+      zeilen: aufgaben.map(({ a, b, mit: m }, i) => {
+        const stimmt = !falsch.includes(i);
+        return { a, op: '-', b, mit: m, stimmt, ergebnis: stimmt ? a - b : L.halbFalsche(a, b)[0] };
+      }),
+    };
+  };
+
+  // Hinweis, wenn bei einer Aufgabe mit Zehnern/Hundertern und Einern das falsche Ergebnis getippt wurde
+  L.halbHinweis = (a, b, getippt) => {
+    const x = L.stellen(a), y = L.stellen(b);
+    if (b < 10) {
+      if (x.e >= b) {
+        const s = L.stellen(getippt);
+        if (s.h !== x.h || s.z !== x.z) return `Nur die Einer ändern sich. Hunderter und Zehner bleiben gleich. Rechne ${x.e} − ${b}.`;
+        return `Rechne nur die Einer: ${x.e} − ${b}.`;
+      }
+      return `Die Einer reichen nicht. Zerlege die ${b}: erst ${x.e} wegnehmen bis ${a - x.e}, dann noch ${b - x.e}.`;
+    }
+    const r1 = a - y.h * 100, r2 = r1 - y.z * 10;
+    if (getippt === r2) return `Die Einer fehlen noch. Rechne noch ${y.e} weg: ${r2} − ${y.e}.`;
+    if (getippt === a - y.z * 10 - y.e) return 'Die Hunderter fehlen noch. Rechne zuerst die Hunderter.';
+    if (getippt === r1 - y.e) return 'Die Zehner fehlen noch. Rechne nach den Hundertern die Zehner.';
+    if (y.e > x.e) {
+      return `Bei den Einern geht ${x.e} − ${y.e} nicht. Zerlege die ${y.e}: erst ${x.e}, dann ${y.e - x.e}.`;
+    }
+    return 'Rechne in drei Schritten: erst die Hunderter, dann die Zehner, dann die Einer.';
   };
 })(typeof window !== 'undefined' ? window : globalThis);
