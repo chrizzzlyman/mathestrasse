@@ -102,8 +102,14 @@
     // Was die Kinder eintippen, steht sofort auf dem Bogen (grau und gestrichelt, bis es geprüft ist)
     l1.beiAenderung = (w) => { s1.beschriftung.textContent = MINUS + (w || '?'); };
     l2.beiAenderung = (w) => { s2.beschriftung.textContent = MINUS + (w || '?'); };
-    const zerlegt = el('div', { class: 'rzeile zerlegzeile' },
-      zahl(a.a), zeichen(MINUS), zahl(a.b), zeichen('='), zahl(a.a), zeichen(MINUS), l1.knoten, zeichen(MINUS), l2.knoten);
+    // Zerlegungsbaum: oben die Zahl, die zerlegt wird, darunter die beiden Teile
+    const ast = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" focusable="false"><path d="M50 0 L25 40 M50 0 L75 40" /></svg>';
+    const zerlegt = el('div', { class: 'zerlegbaum', role: 'group', 'aria-label': `Zerlege die ${a.b} in zwei Zahlen` },
+      el('span', { class: 'zbzahl' }, a.b),
+      el('span', { class: 'zbast', 'aria-hidden': 'true', html: ast }),
+      el('div', { class: 'zbteil links' }, l1.knoten, el('span', { class: 'zbname' }, 'bis zum Zehner')),
+      el('div', { class: 'zbteil rechts' }, l2.knoten, el('span', { class: 'zbname' }, 'der Rest')));
+    const summe = el('p', { class: 'zerlegsumme', hidden: true }, `${a.a} ${MINUS} ${a.b} = ${a.a} ${MINUS} ${e} ${MINUS} ${rest}`);
 
     const lz = luecke(zehn, { auto: true }), lc = luecke(c, { auto: true });
     const s1 = bogen(`${MINUS}?`, 'rechts'), s2 = bogen(`${MINUS}?`, 'links');
@@ -117,6 +123,7 @@
       { zeile: zerlegt, luecken: [l1, l2], hinweis: (l) => l.tipp, geschafft: () => {
         s1.beschriftung.textContent = MINUS + e;
         s2.beschriftung.textContent = MINUS + rest;
+        summe.hidden = false;
         strahl.classList.remove('unklar');
         insBild(strahl);
       } },
@@ -139,7 +146,7 @@
       zweiter.hidden = false;
       insBild(zweiter);
     });
-    feld.append(el('p', { class: 'rterm gross' }, `${a.a} ${MINUS} ${a.b}`), pultMitBlatt(el('div', { class: 'rblatt' }, zerlegt, strahl), pad), zweiter);
+    feld.append(el('p', { class: 'rterm gross' }, `${a.a} ${MINUS} ${a.b}`), pultMitBlatt(el('div', { class: 'rblatt' }, zerlegt, summe, strahl), pad), zweiter);
   };
   MH.auftraege.zerlegen = () => 'Zerlege und rechne!';
   MH.vorlesetexte.zerlegen = (a) => gesprochen(`${a.a} ${MINUS} ${a.b}.`);
@@ -419,8 +426,8 @@
     const eRows = mit
       ? [
         { typ: 'teile', nr: 'e', summe: y.e, e1: f.e1, e2: f.e2 },
-        { typ: 'rechne', nr: 'e', stelle: 'E', a: f.r2, b: f.e1, c: f.zehner },
-        { typ: 'rechne', nr: 'e', stelle: 'E', a: f.zehner, b: f.e2, c: f.c, ueber: true },
+        { typ: 'rechne', nr: 'e', stelle: 'E', teil: 1, a: f.r2, b: f.e1, c: f.zehner },
+        { typ: 'rechne', nr: 'e', stelle: 'E', teil: 2, a: f.zehner, b: f.e2, c: f.c, ueber: true },
       ]
       : [{ typ: 'rechne', nr: 'e', stelle: 'E', a: f.r2, b: y.e, c: f.c }];
     const alle = [hRow, zRow, ...eRows];
@@ -432,14 +439,25 @@
         const l1 = luecke(r.e1, { auto: true, art: 'klein' }), l2 = luecke(r.e2, { auto: true, art: 'klein' });
         l1.tipp = `Zuerst bis zum vollen Zehner: ${f.r2} ${MINUS} ? = ${f.zehner}.`;
         l2.tipp = `Den Rest nimmst du danach weg: ${r.summe} ${MINUS} ${r.e1}.`;
+        // Zerlege-Karte: erst die Frage („Warum?“), dann der Baum mit den zwei Portionen, danach geht es in zwei Schritten weiter
+        const ast = '<svg viewBox="0 0 100 40" preserveAspectRatio="none" focusable="false"><path class="p1" d="M50 0 L25 40" /><path class="p2" d="M50 0 L75 40" /></svg>';
+        const baum = el('div', { class: 'zerlegbaum portionen', role: 'group', 'aria-label': `Zerlege die ${r.summe} in zwei Portionen` },
+          el('span', { class: 'zbzahl' }, r.summe),
+          el('span', { class: 'zbast', 'aria-hidden': 'true', html: ast }),
+          el('div', { class: 'zbteil links' }, l1.knoten, el('span', { class: 'zbname p1' }, '1. Portion', el('small', {}, 'bis zum Zehner'))),
+          el('div', { class: 'zbteil rechts' }, l2.knoten, el('span', { class: 'zbname p2' }, '2. Portion', el('small', {}, 'der Rest'))));
+        const weiter = el('p', { class: 'zerlegweiter', hidden: true }, `Jetzt nimmst du erst ${r.e1} weg und dann ${r.e2}.`);
         return {
-          zeile: el('div', { class: 'rzeile zerlegzeile', hidden: true }, el('span', { class: 'zerlegmarke' }, 'Zerlege'), farbig(r.summe, 'e'), zeichen('='), l1.knoten, zeichen('+'), l2.knoten),
-          luecken: [l1, l2], hinweis: (l) => l.tipp,
+          zeile: el('div', { class: 'zerlegkarte', hidden: true },
+            el('span', { class: 'zerlegmarke' }, 'Zerlege'),
+            el('p', { class: 'zerlegfrage' }, `Von ${f.r2} sollst du ${r.summe} wegnehmen. Bei den Einern sind aber nur ${L.stellen(f.r2).e} da. Nimm die ${r.summe} deshalb in zwei Portionen weg:`),
+            baum, weiter),
+          luecken: [l1, l2], hinweis: (l) => l.tipp, geschafft: () => { weiter.hidden = false; },
         };
       }
       const l = luecke(r.c);
       return {
-        zeile: el('div', { class: 'rzeile schritt', hidden: true }, nummer(r.nr, String(r.num)), zahl(r.a), zeichen(MINUS), farbig(r.b, r.stelle), zeichen('='), l.knoten),
+        zeile: el('div', { class: 'rzeile schritt', hidden: true }, nummer(r.nr, String(r.num)), zahl(r.a), zeichen(MINUS), farbig(r.b, r.teil ? 'teil' + r.teil : r.stelle), zeichen('='), l.knoten),
         luecken: [l],
         hinweis: (_, [t]) => (r.ueber
           ? `Du springst über den vollen Zehner. Von ${r.a} gehen ${r.b} zurück. Denk an 10 ${MINUS} ${r.b} = ${10 - r.b}.`
@@ -502,7 +520,6 @@
     const bruchKnopf = knopf('Zehnerstange aufbrechen', brechen, 'haupt bruchknopf');
     bruchKnopf.hidden = true;
     const padBox = el('div', { class: 'schrittpad' });
-    const zerlegTipp = el('p', { class: 'tipp zerlegtipp', hidden: true });
 
     const eRowTeile = eRows.find((r) => r.typ === 'teile');
     const eReihen = eRows.filter((r) => r.typ === 'rechne');
@@ -522,6 +539,14 @@
     }
     let nr = 0;
 
+    // Nach den Rechenzeilen (die Zerlege-Karte ist hoch) muss das Material wieder im Blick sein
+    const zumMaterial = (unten) => requestAnimationFrame(() => {
+      if (weg) return;
+      const m = w.matte.getBoundingClientRect(), u = (unten || w.korb).getBoundingClientRect();
+      const ziel = m.top < 70 ? m.top - 76 : Math.min(Math.max(u.bottom - window.innerHeight + 8, 0), m.top - 76);
+      if (Math.abs(ziel) > 2) window.scrollBy({ top: ziel, behavior: 'smooth' });
+    });
+
     // Das Material ruht, jetzt wird gerechnet
     function rechneStufe(aktuell) {
       w.sperre();
@@ -538,7 +563,6 @@
       });
       const pad = rechenpult(api, gruppen, () => {
         pad.remove();
-        zerlegTipp.hidden = true;
         if (nr + 1 >= stufen.length) { w.sperre(); schluss(); return; }
         weiter(++nr);
       });
@@ -560,8 +584,6 @@
       if (s.typ === 'zerlege') {
         stufe = null;
         kopf.markiere('e');
-        zerlegTipp.textContent = `Bei den Einern geht ${L.stellen(f.r2).e} ${MINUS} ${y.e} nicht. Zerlege die ${y.e}: Zuerst nimmst du so viel weg, dass du beim vollen Zehner landest.`;
-        zerlegTipp.hidden = false;
         rechneStufe(s);
         return;
       }
@@ -575,7 +597,7 @@
         w.hinweis.textContent = 'Zieh eine Zehnerstange zu den Einern. Sie bricht in 10 Einerwürfel auseinander.';
         w.bruchModus(brechen);
         bruchKnopf.hidden = false;
-        insBild(bruchKnopf);
+        zumMaterial(w.hinweis);
         return;
       }
       kopf.markiere(s.erlaubt.toLowerCase());
@@ -583,8 +605,9 @@
       stufe = s;
       w.hinweis.textContent = '';
       w.kopf(s.kopf);
+      if (i > 0) zumMaterial();
     }
-    feld.append(kopf.knoten, w.matte, w.korb, bruchKnopf, w.hinweis, zerlegTipp, blatt, padBox);
+    feld.append(kopf.knoten, w.matte, w.korb, bruchKnopf, w.hinweis, blatt, padBox);
     weiter(0);
     const rollen = requestAnimationFrame(() => {
       const ueberstand = w.korb.getBoundingClientRect().bottom - window.innerHeight + 8;

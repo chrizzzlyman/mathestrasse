@@ -83,6 +83,7 @@ Vorhandene Aufgabenformate (`art`):
 | `frage` | `frage`, `antworten`, `richtig`, `erklaerung`, `tipp` |
 | `reihenfolge`, `ziffernfolge` | `wie`: `schreibe` oder `spreche` (bei `ziffernfolge` dazu `zahl`) |
 | `dreher`, `buendeln`, `schieben`, `stellenraetsel` | werden von `js/logik.js` erzeugt |
+| `karten` | Haus 9 („Zahlenkarten“): `wie`: `bauen` (Karten aus der `bank` legen), `fehlt` (eine Karte fehlt, Rest liegt schon in `vorgelegt`) oder `lesen` (Karten liegen, Zahl schreiben); `zahl`, `karten` (z. B. 200, 40, 3), `bank`, `vorgelegt` (`L.kartenAufgabe(wie)`) |
 | `paeckchen` | `zeilen: [{ a, op, b, luecke }]`, `op`: `+` oder `-`, `luecke`: `a`, `b` oder `c` (Ergebnis) |
 | `bildrechnung`, `legerechnen`, `aendert`, `denkzahl` | `a`, `op`, `b` |
 | `merkspruch` | `wie`: `H` oder `Z` |
@@ -90,14 +91,15 @@ Vorhandene Aufgabenformate (`art`):
 | `zwergriese`, `zerlegen`, `stachel`, `vorhersage`, `zerlegungswahl`, `schritte`, `legeluecke` | Haus 12, werden von `js/logik.js` erzeugt (`L.zwergRiese`, `L.zerlegAufgabe`, `L.stachelGruppe`, `L.vorhersage`, `L.zerlegungswahl`, `L.schritte`, `L.legeLuecke`) |
 | `raetselwort` | Haus 12: `{ wort, bild, zeilen: [{ a, b, buchstabe }] }`, jede Rechnung schenkt einen Buchstaben (`L.loesungswort()`) |
 | `kette` | Haus 12: `a`, `b`, `mit`; die Rechenschritte (`L.kettenSchritte`) liegen als Karten in der richtigen Reihenfolge (`L.kette(mit)`) |
+| `rennauto` | Haus 12: `a`, `b`, `mit`, `optionen` (4 Startnummern, eine richtig); das Auto mit dem richtigen Ergebnis fährt los (`L.rennautoSchritte(mit)`). Das Zimmer `schritt-ballons` zeigt dieses Format, behält aber seine Kennung, damit der Fortschritt bleibt |
 | `route` | Haus 12: `a`, `b`, `mit`, `chips`; Sprünge auf dem Zahlenstrahl, jeder Chip nur einmal (`L.route(mit)`) |
 | `tresor` | Haus 12: `a`, `b`, `c`; Platzhalteraufgabe `a − ? = c` mit Zahlenschloss (`L.tresor()`) |
-| `geschichte` | Haus 12: `a`, `b`, `typ` (`weg`, `mehr`, `fehlt`), `text`, `antwort`, `optionen`; erst die Rechnung wählen, dann rechnen (`L.geschichte(mit)`) |
+| `geschichte` | Haus 12: `a`, `b`, `typ` (`weg`: Rest gesucht, `rest`: gesucht ist, wie viele weg sind; beide führen zu `a − b`), `text`, `antwort`, `optionen`; erst die Rechnung wählen, dann rechnen (`L.geschichte(mit)`) |
 
-Die Formate von `anzahlen` bis `stellenraetsel` stehen in `js/uebungen-stellen.js`,
+Die Formate von `anzahlen` bis `stellenraetsel` (und `karten`) stehen in `js/uebungen-stellen.js`,
 die ab `paeckchen` (Plus und Minus) in `js/uebungen-rechnen.js`,
 die halbschriftlichen aus Haus 12 in `js/uebungen-halbschriftlich.js` (nutzt die Bausteine aus `MH.bausteine.rechnen`),
-die Spielformate aus Haus 12 (`raetselwort`, `kette`, `route`, `tresor`, `geschichte`) in `js/uebungen-spiele.js`.
+die Spielformate aus Haus 12 (`raetselwort`, `kette`, `route`, `rennauto`, `tresor`, `geschichte`) in `js/uebungen-spiele.js`.
 
 ## Abzeichen
 

@@ -833,4 +833,124 @@
     eingabe.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !eingabe.readOnly) { ev.preventDefault(); pruefe.click(); } });
     feld.append(stellentafel((x, i) => el('div', { class: 'tafelziffer' }, ziffernVon(a.zahl)[i])), eingabe, hilfe, pruefe);
   };
+  /* ---------- Zahlenkarten: 3, 40 und 200 werden übereinandergelegt und zur Zahl 243 ---------- */
+  const KARTENNAME = { H: 'Hunderter', Z: 'Zehner', E: 'Einer' };
+  const KARTENWERT = { H: 100, Z: 10, E: 1 };
+  const BEI = { H: 'Hundertern', Z: 'Zehnern', E: 'Einern' };
+  // Jede Ziffer hat ihr eigenes Feld, damit beim Übereinanderlegen die Ziffern genau aufeinander liegen
+  const karte = (wert, tag = 'span', mehr = {}) => el(tag, Object.assign({
+    class: 'zkarte ' + L.kartenStelle(wert).toLowerCase(), style: `--n:${String(wert).length}`,
+  }, mehr), [...String(wert)].map((d) => el('span', {}, d)));
+  const kartenzahl = (n) => el('span', { class: 'kartenzahl' }, ziffernVon(n).map((d, i) => el('span', { class: STELLEN[i].toLowerCase() }, d)));
+
+  // Der Kartentisch: oben die Einer, darunter die Zehner, unten die Hunderter. Beim Zusammenschieben rutschen die Karten nach unten.
+  function kartentisch(ruhig) {
+    const plaetze = {}, reihen = {};
+    ['E', 'Z', 'H'].forEach((s) => {
+      plaetze[s] = el('div', { class: 'kartenplatz ' + s.toLowerCase() });
+      reihen[s] = el('div', { class: 'kartenreihe' }, el('span', { class: 'kartenname ' + s.toLowerCase() }, KARTENNAME[s]), plaetze[s]);
+    });
+    const ergebnis = el('p', { class: 'kartenergebnis', hidden: true });
+    const knoten = el('div', { class: 'kartentisch', role: 'group', 'aria-label': 'Zahlenkarten' }, reihen.E, reihen.Z, reihen.H, ergebnis);
+    const lege = (wert, von) => {
+      const s = L.kartenStelle(wert), k = karte(wert);
+      plaetze[s].append(k);
+      plaetze[s].classList.add('belegt');
+      if (von && !ruhig) {
+        const nach = k.getBoundingClientRect(), vor = von.getBoundingClientRect();
+        k.animate([{ transform: `translate(${vor.left - nach.left}px, ${vor.top - nach.top}px)` }, { transform: 'none' }],
+          { duration: 480, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+      }
+    };
+    // Rückgabe: Dauer in Millisekunden, danach steht die Zahl auf den Karten
+    const zusammen = (zahl) => {
+      const unten = plaetze.H.getBoundingClientRect().top;
+      const dran = ['Z', 'E'].filter((s) => plaetze[s].firstChild);
+      dran.forEach((s, i) => {
+        const k = plaetze[s].firstChild;
+        const dy = unten - k.getBoundingClientRect().top;
+        k.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)` }],
+          { duration: ruhig ? 0 : 650, delay: ruhig ? 0 : i * 750, easing: 'ease-in-out', fill: 'forwards' });
+      });
+      knoten.classList.add('zusammen');
+      const dauer = ruhig ? 0 : (dran.length ? (dran.length - 1) * 750 + 650 : 0);
+      setTimeout(() => {
+        ergebnis.replaceChildren('= ', kartenzahl(zahl));
+        ergebnis.hidden = false;
+      }, dauer);
+      return dauer;
+    };
+    return { knoten, lege, zusammen };
+  }
+
+  U.karten = (feld, a, api) => {
+    const ruhig = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const timer = [];
+    MH.beimVerlassen(() => timer.forEach(clearTimeout));
+    const tisch = kartentisch(ruhig);
+    a.vorgelegt.forEach((w) => tisch.lege(w));
+    const s = L.stellen(a.zahl);
+    const nullBei = ['H', 'Z', 'E'].find((x) => s[x.toLowerCase()] === 0);
+
+    if (a.wie === 'lesen') {
+      const schieb = knopf('Karten zusammenschieben', () => { schieb.disabled = true; tisch.zusammen(a.zahl); }, 'klein');
+      a.karten.forEach((w) => tisch.lege(w));
+      const [eingabe, pruefe] = zahlAbfragen(api, a.zahl, {
+        hinweis: (stelle) => {
+          const karteHier = a.karten.find((w) => L.kartenStelle(w) === stelle);
+          return karteHier
+            ? `Die Karte ${karteHier} liegt bei den ${BEI[stelle]}. Welche Ziffer schreibst du dafür?`
+            : `Bei den ${BEI[stelle]} liegt keine Karte. Was schreibst du dann?`;
+        },
+        satz: `${a.karten.join(' + ')} = ${a.zahl}.${nullBei ? ` Bei den ${BEI[nullBei]} liegt keine Karte: Dort steht die 0.` : ''}`,
+        danach: () => { schieb.disabled = true; tisch.zusammen(a.zahl); },
+      });
+      feld.append(el('p', { class: 'frage' }, 'Welche Zahl entsteht, wenn du die Karten übereinanderlegst?'), tisch.knoten, schieb, eingabe, pruefe);
+      return;
+    }
+
+    const gelegt = new Set(a.vorgelegt);
+    const hinweis = (w) => {
+      const stelle = L.kartenStelle(w), n = s[stelle.toLowerCase()];
+      return n === 0
+        ? `In ${a.zahl} gibt es keine ${KARTENNAME[stelle]}. Dafür brauchst du keine Karte.`
+        : `In ${a.zahl} stehen ${n} ${KARTENNAME[stelle]}, nicht ${w / KARTENWERT[stelle]}.`;
+    };
+    const bank = a.bank.map((w) => {
+      const k = karte(w, 'button', { type: 'button', 'aria-label': `Karte ${w}` });
+      k.addEventListener('click', () => {
+        k.disabled = true;
+        if (a.karten.includes(w) && !gelegt.has(w)) {
+          gelegt.add(w);
+          k.classList.add('weg');
+          tisch.lege(w, k);
+          MH.ton('plopp');
+          if (a.karten.every((x) => gelegt.has(x))) {
+            bank.forEach((x) => { x.disabled = true; });
+            timer.push(setTimeout(() => {
+              const dauer = tisch.zusammen(a.zahl);
+              timer.push(setTimeout(() => api.richtig(`${a.karten.join(' + ')} = ${a.zahl}.${nullBei ? ` Bei den ${BEI[nullBei]} liegt keine Karte: Dort steht die 0.` : ''}`), dauer + 350));
+            }, ruhig ? 0 : 550));
+          }
+        } else {
+          wackeln(k);
+          k.classList.add('daneben');
+          api.falsch(hinweis(w));
+        }
+      });
+      return k;
+    });
+    feld.append(
+      el('p', { class: 'kartenziel' }, a.wie === 'fehlt' ? 'Eine Karte fehlt noch. Die Zahl ist ' : 'Lege die Zahl ', kartenzahl(a.zahl), a.wie === 'fehlt' ? '.' : ' aus Karten.'),
+      tisch.knoten,
+      el('div', { class: 'kartenbank', role: 'group', 'aria-label': 'Zahlenkarten zum Auswählen' }, bank));
+  };
+  MH.auftraege.karten = (a) => ({
+    bauen: 'Lege die Zahl aus Zahlenkarten!',
+    fehlt: 'Welche Karte fehlt?',
+    lesen: 'Welche Zahl liegt da?',
+  })[a.wie];
+  MH.vorlesetexte.karten = (a) => (a.wie === 'lesen'
+    ? `Welche Zahl entsteht, wenn du die Karten ${a.karten.join(', ')} übereinanderlegst?`
+    : a.wie === 'fehlt' ? `Eine Karte fehlt noch. Die Zahl ist ${a.zahl}.` : `Lege die Zahl ${a.zahl} aus Karten.`);
 })();

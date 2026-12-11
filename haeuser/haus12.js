@@ -23,6 +23,10 @@
     const [a, b] = text.split('-').map(Number);
     return L.halbBallons({ a, b, mit: L.schrittFolge(a, b).mit });
   };
+  const rennen = (text) => {
+    const [a, b] = text.split('-').map(Number);
+    return L.halbRennauto({ a, b, mit: L.schrittFolge(a, b).mit });
+  };
   // a − □ = c: gesucht ist, was abgezogen wird
   const luecke = (a, c) => ({ a, op: '-', b: a - c, luecke: 'b' });
   const paeckchen = (...paare) => ({ art: 'paeckchen', zeilen: paare.map(([a, c]) => luecke(a, c)) });
@@ -101,8 +105,9 @@
             aufgaben: (erst) => imHeft(erst ? ['456-234', '835-312', '675-454', '999-876'].map(schritte(false)) : [], () => L.schritte(false, false), 4),
           },
           {
-            id: 'schritt-ballons', bild: 'balloon', titel: 'Schritt-Ballons', auftrag: 'Lass den richtigen Ballon platzen!',
-            aufgaben: (erst) => imHeft(erst ? ['326-113', '473-242', '785-364', '888-765'].map(ballons) : [], () => L.ballonSchritte(false), 7),
+            // Kennung bleibt „schritt-ballons“, damit der Fortschritt der Kinder erhalten bleibt; gespielt wird mit Rennautos
+            id: 'schritt-ballons', bild: 'racing-car', titel: 'Rennauto', auftrag: 'Lass das richtige Auto losfahren!',
+            aufgaben: (erst) => imHeft(erst ? ['326-113', '473-242', '785-364', '888-765'].map(rennen) : [], () => L.rennautoSchritte(false), 7),
           },
           {
             id: 'schritt-fehler', bild: 'detective', titel: 'Friedas Schritte', auftrag: 'Welche Rechnungen von Frieda sind falsch?',

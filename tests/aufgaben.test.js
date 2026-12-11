@@ -237,6 +237,37 @@ const pruefe = {
     assert.strictEqual(bekannt.size, 6, 'Mauer nicht lösbar: ' + a.gegeben);
     assert.strictEqual(a.gegeben.length, 3);
   },
+  karten(a) {
+    assert(['bauen', 'fehlt', 'lesen'].includes(a.wie), 'Art ' + a.wie);
+    assert(a.zahl >= 100 && a.zahl <= 999);
+    const s = L.stellen(a.zahl);
+    assert.deepStrictEqual(a.karten, [s.h * 100, s.z * 10, s.e].filter((w) => w > 0), 'Karten der Zahl');
+    const gueltig = (w) => /^[1-9]0{0,2}$/.test(String(w));
+    [...a.bank, ...a.karten, ...a.vorgelegt].forEach((w) => assert(gueltig(w), 'Karte ' + w));
+    assert.strictEqual(new Set(a.bank).size, a.bank.length, 'Karten doppelt');
+    a.vorgelegt.forEach((w) => assert(a.karten.includes(w)));
+    if (a.wie === 'lesen') { assert.strictEqual(a.bank.length, 0); assert.strictEqual(a.vorgelegt.length, 0); }
+    if (a.wie === 'bauen') {
+      assert.strictEqual(a.vorgelegt.length, 0);
+      assert.strictEqual(a.bank.length, 6);
+      a.karten.forEach((w) => assert.strictEqual(a.bank.filter((x) => x === w).length, 1, 'Karte ' + w + ' fehlt in der Bank'));
+    }
+    if (a.wie === 'fehlt') {
+      const fehlt = a.karten.filter((w) => !a.vorgelegt.includes(w));
+      assert.strictEqual(fehlt.length, 1, 'genau eine Karte fehlt');
+      assert.strictEqual(a.bank.length, 4);
+      assert.deepStrictEqual(a.bank.filter((w) => a.karten.includes(w)), fehlt, 'in der Bank nur die fehlende echte Karte');
+    }
+    if (a.wie !== 'lesen') a.bank.filter((w) => !a.karten.includes(w)).forEach((w) => assert(!a.karten.includes(w)));
+  },
+  rennauto(a) {
+    halbArt(a);
+    assert.strictEqual(a.op, '-');
+    assert.strictEqual(a.optionen.length, 4, 'vier Autos');
+    assert.strictEqual(new Set(a.optionen).size, 4);
+    assert.strictEqual(a.optionen.filter((n) => n === a.a - a.b).length, 1, 'genau ein richtiges Auto');
+    a.optionen.forEach((n) => assert(n > 0 && n <= 999, 'Startnummer ' + n));
+  },
   ergebnisballons(a) {
     if (a.mit) mitZerlegung(a.a, a.b); else ohneBuendeln(a.a, a.op, a.b);
     assert.strictEqual(a.optionen.length, 5);
@@ -300,7 +331,7 @@ const pruefe = {
   raetselwort(a) {
     assert(a.wort.length >= 4 && a.wort.length <= 5, 'Wortlänge: ' + a.wort);
     assert.strictEqual(a.zeilen.map((z) => z.buchstabe).join(''), a.wort);
-    a.zeilen.forEach((z) => einfach(z.a, z.b));
+    a.zeilen.forEach((z) => { einfach(z.a, z.b); assert(z.b >= 1 && z.b <= 8, 'Lösungswort nur mit Einern: ' + z.b); });
     assert(fs.existsSync(path.join(wurzel, 'assets/bilder', a.bild + '.svg')), 'Bild fehlt: ' + a.bild);
     assert(L.LOESUNGSWOERTER.some(([w, b]) => w === a.wort && b === a.bild));
   },
@@ -341,7 +372,10 @@ const pruefe = {
   },
   geschichte(a) {
     halbArt(a);
-    assert(['weg', 'mehr', 'fehlt'].includes(a.typ));
+    assert(['weg', 'rest'].includes(a.typ), 'nur Geschichten, die zu einer Minusaufgabe führen');
+    // keine Ergänzungs- oder Vergleichsfragen („fehlen noch“, „mehr“, „dazu“): daraus würde eine Plusaufgabe
+    assert(!/fehlen|\bmehr\b|dazu|zusammen|insgesamt/i.test(a.text), 'Geschichte führt zu Plus: ' + a.text);
+    if (a.typ === 'rest') assert(/viel/i.test(a.text) || /Dann kamen/.test(a.text), 'rest-Geschichte: Anfang, Weggang, Rest');
     assert.strictEqual(a.optionen.length, 3);
     const ok = a.optionen.filter((o) => o.ok);
     assert.strictEqual(ok.length, 1);
@@ -474,6 +508,14 @@ assert.deepStrictEqual(['raetselwort', 'zerlegen', 'stachel'].map(etage), ['Erdg
 assert.deepStrictEqual(['kette', 'legen-ohne', 'ohne-oder-mit'].map(etage), ['1. Stock', '1. Stock', '1. Stock']);
 assert.deepStrictEqual(['route', 'tresor', 'geschichten'].map(etage), ['Dachgeschoss', 'Dachgeschoss', 'Dachgeschoss']);
 assert.strictEqual(MH.haeuser.find((h) => h.nummer === 12).etagen.flatMap((e) => e.raeume).length, 20);
+// Haus 9: „Zahlenkarten“ liegt im obersten Stockwerk, damit bei Kindern, die schon weiter sind, keine Etage wieder zugeht
+const haus9 = MH.haeuser.find((h) => h.nummer === 9);
+assert.strictEqual(haus9.etagen.flatMap((e) => e.raeume).length, 16);
+assert.strictEqual(haus9.etagen[2].raeume[haus9.etagen[2].raeume.length - 1].id, 'zahlenkarten');
+assert.deepStrictEqual(haus9.etagen[0].raeume.map((r) => r.id), ['wie-viele', 'lege', 'geheimschrift', 'aufraeumen', 'blitzblick']);
+assert.deepStrictEqual(haus9.etagen[1].raeume.map((r) => r.id), ['verbinden', 'malen', 'baukasten', 'frieda', 'dreher']);
+// Haus 12: Das Zimmer „Schritt-Ballons“ zeigt jetzt Rennautos, behält aber seine Kennung (Fortschritt bleibt)
+assert(MH.haeuser.find((h) => h.nummer === 12).etagen.flatMap((e) => e.raeume).some((r) => r.id === 'schritt-ballons' && r.titel === 'Rennauto'));
 assert.deepStrictEqual(L.kettenSchritte(452, 235).map((s) => [s.von, s.ab, s.bis]), [[452, 200, 252], [252, 30, 222], [222, 2, 220], [220, 3, 217]]);
 assert.deepStrictEqual(L.kettenSchritte(456, 234).map((s) => s.stelle), ['H', 'Z', 'E']);
 // Zahlen statt Ziffern in den Hinweisen der Schritte

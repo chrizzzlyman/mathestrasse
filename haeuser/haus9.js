@@ -144,6 +144,17 @@
             aufgaben: () => je('wortSchreiben', [L.sprechZahl(), L.sprechZahl(),
               L.zahl(L.ganz(1, 9), 0, L.ganz(2, 9)), L.sprechZahl()]),
           },
+          {
+            // Neu: steht ganz oben, damit Kinder, die schon weiter sind, keine Etage verlieren
+            id: 'zahlenkarten', bild: 'playing-cards', titel: 'Zahlenkarten', auftrag: 'Lege die Zahl aus Zahlenkarten!',
+            aufgaben: (erst) => [
+              L.kartenAufgabe('bauen', { zahl: erst ? 243 : undefined }),
+              L.kartenAufgabe('bauen', { nullBei: 'z' }),
+              L.kartenAufgabe('fehlt'),
+              L.kartenAufgabe('lesen'),
+              L.kartenAufgabe('lesen', { nullBei: L.eins(['z', 'e']) }),
+            ],
+          },
         ],
       },
     ],
