@@ -741,7 +741,7 @@
       const z = zug();
       STELLEN.forEach((s) => {
         const reihe = Array.from({ length: lage[s] }, (_, i) => plaettchen(s, !!z && z.nach === s && i === lage[s] - 1));
-        if (z && z.von === s) reihe.push(el('span', { class: 'loch', 'aria-hidden': 'true' }));
+        if (z && z.von === s) reihe.push(el('span', { class: 'schiebeloch', 'aria-hidden': 'true' }));
         haufen[s].replaceChildren(...reihe);
         haufen[s].setAttribute('aria-label', `${WORT[s]}: ${lage[s]} Plättchen`);
       });

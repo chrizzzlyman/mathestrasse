@@ -26,6 +26,8 @@
   // a − □ = c: gesucht ist, was abgezogen wird
   const luecke = (a, c) => ({ a, op: '-', b: a - c, luecke: 'b' });
   const paeckchen = (...paare) => ({ art: 'paeckchen', zeilen: paare.map(([a, c]) => luecke(a, c)) });
+  const kette = (mit) => (text) => { const [a, b] = text.split('-').map(Number); return { art: 'kette', a, b, mit }; };
+  const tresor = (a, c) => ({ art: 'tresor', a, b: a - c, c });
 
   MH.haus({
     nummer: 12,
@@ -36,18 +38,19 @@
 
     // Die Liste vom Deckblatt des Booklets
     koennen: [
-      { text: 'Ich rechne Zwerg- und Riesenaufgaben.', raeume: ['zwerg-riese', 'riesen-ballons'] },
+      { text: 'Ich rechne Zwerg- und Riesenaufgaben.', raeume: ['zwerg-riese', 'riesen-ballons', 'raetselwort'] },
       { text: 'Ich zerlege den Subtrahenden.', raeume: ['zerlegen'] },
       { text: 'Ich erkenne Stachelaufgaben.', raeume: ['stachel', 'zehner-frage', 'ohne-oder-mit'] },
-      { text: 'Ich subtrahiere ohne Zerlegung.', raeume: ['legen-ohne', 'schritte-ohne', 'schritt-ballons'] },
-      { text: 'Ich subtrahiere mit Zerlegung.', raeume: ['legen-mit', 'schritte-mit', 'mit-ballons'] },
-      { text: 'Ich löse Platzhalteraufgaben.', raeume: ['platzhalter', 'platzhalter-legen'] },
+      { text: 'Ich subtrahiere ohne Zerlegung.', raeume: ['legen-ohne', 'schritte-ohne', 'schritt-ballons', 'kette'] },
+      { text: 'Ich subtrahiere mit Zerlegung.', raeume: ['legen-mit', 'schritte-mit', 'mit-ballons', 'route', 'geschichten'] },
+      { text: 'Ich löse Platzhalteraufgaben.', raeume: ['platzhalter', 'platzhalter-legen', 'tresor'] },
     ],
 
     // Besondere Abzeichen dieses Hauses: alle genannten Zimmer mit 3 Sternen
     abzeichen: [
       { id: 'stachel', titel: 'Stachel-Experte', text: '3 Sterne in „Zerlegen“, „Stachelaufgaben“, „Ändert sich der Zehner?“ und „Mit oder ohne?“.', bild: 'high-voltage', raeume: ['zerlegen', 'stachel', 'zehner-frage', 'ohne-oder-mit'] },
-      { id: 'schritte', titel: 'Schritt-Profi', text: '3 Sterne in allen Zimmern, in denen du in Schritten rechnest.', bild: 'ladder', raeume: ['legen-ohne', 'schritte-ohne', 'legen-mit', 'schritte-mit'] },
+      { id: 'schritte', titel: 'Schritt-Profi', text: '3 Sterne in allen Zimmern, in denen du in Schritten rechnest.', bild: 'ladder', raeume: ['legen-ohne', 'schritte-ohne', 'kette', 'legen-mit', 'schritte-mit', 'route'] },
+      { id: 'raetsel', titel: 'Rätselmeister', text: '3 Sterne in „Lösungswort“, „Tresor knacken“ und „Rechengeschichten“.', bild: 'old-key', raeume: ['raetselwort', 'tresor', 'geschichten'] },
     ],
 
     etagen: [
@@ -75,16 +78,20 @@
             () => L.stachelGruppe(), 4),
           },
           {
-            id: 'zehner-frage', bild: 'eyes', titel: 'Ändert sich der Zehner?', auftrag: 'Verändert sich der Zehner? Dann rechne!',
-            aufgaben: (erst) => (erst
-              ? [vorher(122, 3), vorher(122, 2), vorher(216, 7), vorher(346, 6), vorher(734, 3), vorher(734, 9)]
-              : L.misch([true, true, true, false, false, false]).map((s) => L.vorhersage(s))),
+            id: 'raetselwort', bild: 'input-latin-letters', titel: 'Lösungswort', auftrag: 'Rechne und finde das Lösungswort!',
+            aufgaben: () => wiederhole(3, () => L.loesungswort()),
           },
         ],
       },
       {
         name: '1. Stock', stufe: 'mittel',
         raeume: [
+          {
+            id: 'zehner-frage', bild: 'eyes', titel: 'Ändert sich der Zehner?', auftrag: 'Verändert sich der Zehner? Dann rechne!',
+            aufgaben: (erst) => (erst
+              ? [vorher(122, 3), vorher(122, 2), vorher(216, 7), vorher(346, 6), vorher(734, 3), vorher(734, 9)]
+              : L.misch([true, true, true, false, false, false]).map((s) => L.vorhersage(s))),
+          },
           {
             id: 'legen-ohne', bild: 'Z', titel: 'Lege in Schritten', auftrag: 'Lege und rechne in der Schrittfolge!',
             aufgaben: (erst) => imHeft(erst ? ['246-123', '364-252'].map(schritte(true)) : [], () => L.schritte(false, true), 4),
@@ -104,6 +111,12 @@
           {
             id: 'ohne-oder-mit', bild: 'balance-scale', titel: 'Mit oder ohne?', auftrag: 'Brauchst du eine Zerlegung?',
             aufgaben: () => L.misch([true, true, true, false, false, false, L.eins([true, false])]).map((m) => L.zerlegungswahl(m)),
+          },
+          {
+            id: 'kette', bild: 'link', titel: 'Rechenkette', auftrag: 'Ordne die Rechenschritte!',
+            aufgaben: (erst) => (erst
+              ? [...['456-234', '835-312'].map(kette(false)), ...['452-235'].map(kette(true)), L.kette(true)]
+              : [L.kette(false), L.kette(false), L.kette(true), L.kette(true)]),
           },
         ],
       },
@@ -137,6 +150,18 @@
             id: 'platzhalter-legen', bild: 'magnifying-glass-tilted-left', titel: 'Platzhalter legen', auftrag: 'Wie musst du abziehen? Lege mit Material!',
             aufgaben: (erst) => imHeft(erst
               ? [{ art: 'legeluecke', a: 342, b: 211 }, { art: 'legeluecke', a: 748, b: 424 }] : [], () => L.legeLuecke(), 4),
+          },
+          {
+            id: 'route', bild: 'round-pushpin', titel: 'Raketenroute', auftrag: 'Baue die Route zum Ziel!',
+            aufgaben: () => [L.route(false), L.route(false), L.route(true), L.route(true), L.route(true)],
+          },
+          {
+            id: 'tresor', bild: 'old-key', titel: 'Tresor knacken', auftrag: 'Knacke den Tresor!',
+            aufgaben: (erst) => imHeft(erst ? [tresor(342, 131), tresor(748, 324), tresor(932, 621), tresor(699, 466)] : [], () => L.tresor(), 4),
+          },
+          {
+            id: 'geschichten', bild: 'thinking-face', titel: 'Rechengeschichten', auftrag: 'Löse die Rechengeschichte!',
+            aufgaben: () => [L.geschichte(false), L.geschichte(false), L.geschichte(true), L.geschichte(true)],
           },
         ],
       },

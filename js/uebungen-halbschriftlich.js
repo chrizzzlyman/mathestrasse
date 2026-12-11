@@ -19,7 +19,13 @@
   const stelleVonZiffer = { h: 'H', z: 'Z', e: 'E' };
 
   const farbig = (n, s) => el('span', { class: 'rzahl farbig ' + s.toLowerCase() }, n);
-  const nummer = (nr) => el('span', { class: 'schrittnr ' + nr, 'aria-hidden': 'true' }, { h: '1', z: '2', e: '3' }[nr]);
+  const nummer = (klasse, text) => el('span', { class: 'schrittnr ' + klasse, 'aria-hidden': 'true' }, text);
+  // Die Aufgabe oben: Die Stelle, mit der gerade gerechnet wird, leuchtet in beiden Zahlen
+  const stellenKopf = (a, b) => {
+    const ziffern = (n) => el('span', { class: 'kopfzahl' }, String(n).split('').map((d, i, t) => el('span', { class: 'd ' + (['e', 'z', 'h'][t.length - 1 - i] || '') }, d)));
+    const knoten = el('p', { class: 'rterm gross schrittkopf' }, ziffern(a), ` ${MINUS} `, ziffern(b));
+    return { knoten, markiere: (stelle) => { if (stelle) knoten.dataset.stelle = stelle; else delete knoten.dataset.stelle; } };
+  };
 
   // zwei große Antwortknöpfe, der erste Klick entscheidet
   const wahl = (optionen, entscheide) => el('div', { class: 'zweiwege' }, optionen.map((o) => knopf(o.text, (ev) => {
@@ -40,10 +46,11 @@
 
   U.zwergriese = (feld, a, api) => {
     const wort = a.frage === 'Z' ? 'Zehner' : 'Hunderter';
+    const vorne = a.zeilen.map((z) => zahl(z.a));
     const gruppen = a.zeilen.map((z, i) => {
       const c = z.a - z.b;
       const l = luecke(c);
-      const zeile = el('div', { class: 'rzeile' }, zahl(z.a), zeichen(MINUS), zahl(z.b), zeichen('='), l.knoten);
+      const zeile = el('div', { class: 'rzeile' }, vorne[i], zeichen(MINUS), zahl(z.b), zeichen('='), l.knoten);
       return {
         zeile, luecken: [l], hinweis: (_, [x]) => L.halbHinweis(z.a, z.b, x), geschafft: () => faerbe(l.knoten, c, 'E'),
       };
@@ -53,6 +60,11 @@
       api.ruhe();
       MH.ton('plopp');
       pad.hidden = true;
+      // Jetzt geht es um den Zehner (oder Hunderter): genau diese Ziffer wird unterstrichen, nicht mehr der Einer
+      a.zeilen.forEach((z, i) => {
+        faerbe(vorne[i], z.a, a.frage);
+        faerbe(gruppen[i].luecken[0].knoten, z.a - z.b, a.frage);
+      });
       const letzte = a.zeilen[2];
       zweiter.append(el('p', { class: 'frage' }, `Verändert sich der ${wort}?`), wahl([
         { text: 'Ja, er verändert sich.', ok: false }, { text: 'Nein, er bleibt gleich.', ok: true },
@@ -87,6 +99,9 @@
     const l1 = luecke(e, { auto: true, art: 'klein' }), l2 = luecke(rest, { auto: true, art: 'klein' });
     l1.tipp = `Zuerst bis zum vollen Zehner: ${a.a} ${MINUS} ? = ${zehn}.`;
     l2.tipp = `Den Rest von ${a.b} nimmst du danach weg: ${a.b} ${MINUS} ${e}.`;
+    // Was die Kinder eintippen, steht sofort auf dem Bogen (grau und gestrichelt, bis es geprüft ist)
+    l1.beiAenderung = (w) => { s1.beschriftung.textContent = MINUS + (w || '?'); };
+    l2.beiAenderung = (w) => { s2.beschriftung.textContent = MINUS + (w || '?'); };
     const zerlegt = el('div', { class: 'rzeile zerlegzeile' },
       zahl(a.a), zeichen(MINUS), zahl(a.b), zeichen('='), zahl(a.a), zeichen(MINUS), l1.knoten, zeichen(MINUS), l2.knoten);
 
@@ -257,6 +272,8 @@
     const fest = { H: 0, Z: 0, E: 0 }; // schon abgeschlossen: bleibt im Korb
     let neu = 0;                        // so viele Einerwürfel sind eben erst entstanden
     let gesperrt = false, tastatur = false, kopf = '';
+    let bruch = null;                   // gerade darf eine Zehnerstange zu den Einern gezogen werden
+    let versteckt = 0;                  // so viele neue Einerwürfel sind noch unsichtbar (sie fliegen gerade ein)
 
     const spalten = STELLEN.map((s) => el('div', { class: 'tafelspalte ' + s.toLowerCase(), 'data-stelle': s },
       el('div', { class: 'tafelkopf' }, s), el('div', { class: 'legehaufen' })));
@@ -269,6 +286,20 @@
         type: 'button', class: `teilstueck ${s.toLowerCase()} ${klasse}`, 'data-art': s,
         'aria-label': `${TEIL[s]} ${nachKorb ? 'wegnehmen' : 'zurücklegen'}`, html: Z.liegend(s),
       });
+      if (bruch && nachKorb) {
+        // Aufbrech-Phase: nur die Zehnerstangen lassen sich ziehen, und zwar zu den Einern
+        if (s !== 'Z') { k.disabled = true; return k; }
+        k.classList.add('bruchreif');
+        MH.ziehbar(k, {
+          ziele: '.tafelspalte.e',
+          ablegen: () => { if (bruch) bruch(); },
+          tippen: (ev) => {
+            if (ev.detail !== 0) { hinweis.textContent = 'Nicht nur antippen: Ziehe die Zehnerstange zu den Einern.'; return; }
+            if (bruch) bruch();
+          },
+        });
+        return k;
+      }
       const tun = () => {
         if (gesperrt) return;
         if (nachKorb) {
@@ -307,11 +338,13 @@
         const liegt = bestand[s] - weg[s];
         const teile = Array.from({ length: liegt }, (_, j) => {
           const istNeu = s === 'E' && j >= liegt - neu;
-          return gesperrt ? stueck(s, istNeu ? 'neu' : '') : beweglich(s, true, istNeu ? 'neu' : '');
+          const klasse = (istNeu ? 'neu' : '') + (istNeu && j >= liegt - versteckt ? ' unsichtbar' : '');
+          return gesperrt ? stueck(s, klasse) : beweglich(s, true, klasse);
         });
         spalten[i].lastChild.replaceChildren(...teile);
         spalten[i].lastChild.setAttribute('aria-label', menge(s, liegt));
       });
+      spalten[2].classList.toggle('bruchziel', Boolean(bruch));
       const imKorb = STELLEN.flatMap((s) => [
         ...Array.from({ length: fest[s] }, () => stueck(s)),
         ...Array.from({ length: weg[s] - fest[s] }, () => (gesperrt ? stueck(s) : beweglich(s, false))),
@@ -324,8 +357,52 @@
       kopf: (text) => { kopf = text; zeige(); },
       festlegen: () => { STELLEN.forEach((s) => { fest[s] = weg[s]; }); zeige(); },
       sperre: (ja = true) => { gesperrt = ja; zeige(); },
-      // eine Zehnerstange wird zu 10 Einerwürfeln
-      aufbrechen: () => { bestand.Z--; bestand.E += 10; neu = 10; zeige(); },
+      // die Kinder dürfen eine Zehnerstange zu den Einern ziehen (null: Phase vorbei)
+      bruchModus: (beim) => { bruch = beim; zeige(); },
+      // eine Zehnerstange bricht in 10 Einerwürfel auseinander, die zu den Einern fliegen
+      aufbrechen: () => new Promise((fertig) => {
+        const haufen = spalten[1].lastChild;
+        const stange = haufen.lastElementChild;
+        const tausche = () => { bestand.Z--; bestand.E += 10; neu = 10; };
+        const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!stange || !stange.animate || still) {
+          tausche(); zeige(); hinweis.textContent = '1 Zehnerstange = 10 Einerwürfel'; fertig();
+          return;
+        }
+        const von = stange.getBoundingClientRect();
+        stange.classList.add('bricht');
+        setTimeout(() => {
+          tausche();
+          versteckt = 10;
+          zeige();
+          hinweis.textContent = '1 Zehnerstange = 10 Einerwürfel';
+          const m = matte.getBoundingClientRect();
+          const ziele = [...spalten[2].lastChild.querySelectorAll('.teilstueck.unsichtbar')];
+          const waagrecht = von.width >= von.height;
+          const fluege = ziele.map((ziel, i) => {
+            const nach = ziel.getBoundingClientRect();
+            const fl = el('span', { class: 'teilstueck fest e flug', 'aria-hidden': 'true', html: Z.liegend('E') });
+            fl.style.left = (nach.left - m.left) + 'px';
+            fl.style.top = (nach.top - m.top) + 'px';
+            fl.style.width = nach.width + 'px';
+            fl.style.height = nach.height + 'px';
+            matte.append(fl);
+            const x0 = waagrecht ? von.left + (i + 0.5) * von.width / 10 : von.left + von.width / 2;
+            const y0 = waagrecht ? von.top + von.height / 2 : von.top + (i + 0.5) * von.height / 10;
+            const dx = x0 - (nach.left + nach.width / 2), dy = y0 - (nach.top + nach.height / 2);
+            return fl.animate(
+              [{ transform: `translate(${dx}px, ${dy}px) scale(.7)` }, { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 26}px) scale(1.2)`, offset: 0.35 }, { transform: 'none' }],
+              { duration: 900, delay: i * 70, easing: 'ease-in-out', fill: 'backwards' },
+            );
+          });
+          Promise.all(fluege.map((f) => f.finished)).catch(() => {}).then(() => {
+            versteckt = 0;
+            matte.querySelectorAll('.flug').forEach((f) => f.remove());
+            zeige();
+            fertig();
+          });
+        }, 650);
+      }),
       liegt: (s) => bestand[s] - weg[s],
     };
   }
@@ -347,6 +424,8 @@
       ]
       : [{ typ: 'rechne', nr: 'e', stelle: 'E', a: f.r2, b: y.e, c: f.c }];
     const alle = [hRow, zRow, ...eRows];
+    // Nur echte Rechenschritte werden nummeriert (1, 2, 3 und mit Zerlegung 4). Das Zerlegen ist ein Zwischenschritt ohne Nummer.
+    alle.filter((r) => r.typ === 'rechne').forEach((r, i) => { r.num = i + 1; });
 
     const baue = (r) => {
       if (r.typ === 'teile') {
@@ -354,28 +433,31 @@
         l1.tipp = `Zuerst bis zum vollen Zehner: ${f.r2} ${MINUS} ? = ${f.zehner}.`;
         l2.tipp = `Den Rest nimmst du danach weg: ${r.summe} ${MINUS} ${r.e1}.`;
         return {
-          zeile: el('div', { class: 'rzeile zerlegzeile', hidden: true }, nummer(r.nr), farbig(r.summe, 'e'), zeichen('='), l1.knoten, zeichen('+'), l2.knoten),
+          zeile: el('div', { class: 'rzeile zerlegzeile', hidden: true }, el('span', { class: 'zerlegmarke' }, 'Zerlege'), farbig(r.summe, 'e'), zeichen('='), l1.knoten, zeichen('+'), l2.knoten),
           luecken: [l1, l2], hinweis: (l) => l.tipp,
         };
       }
       const l = luecke(r.c);
       return {
-        zeile: el('div', { class: 'rzeile schritt', hidden: true }, nummer(r.nr), zahl(r.a), zeichen(MINUS), farbig(r.b, r.stelle), zeichen('='), l.knoten),
+        zeile: el('div', { class: 'rzeile schritt', hidden: true }, nummer(r.nr, String(r.num)), zahl(r.a), zeichen(MINUS), farbig(r.b, r.stelle), zeichen('='), l.knoten),
         luecken: [l],
         hinweis: (_, [t]) => (r.ueber
           ? `Du springst über den vollen Zehner. Von ${r.a} gehen ${r.b} zurück. Denk an 10 ${MINUS} ${r.b} = ${10 - r.b}.`
-          : L.rechenHinweis(r.a, '-', r.b, t)),
+          : L.schrittHinweis(r.a, r.b, t)),
         geschafft: () => faerbe(l.knoten, r.c, r.stelle),
       };
     };
     const gruppeVon = new Map(alle.map((r) => [r, baue(r)]));
     const blatt = el('div', { class: 'rblatt schrittblatt' }, alle.map((r) => gruppeVon.get(r).zeile));
     spaltenBreiten(blatt, alle.filter((r) => r.typ === 'rechne').map((r) => ({ a: r.a, b: r.b, c: r.c, luecke: 'c' })));
-    const zeigeZeile = (r) => { const z = gruppeVon.get(r).zeile; z.hidden = false; return z; };
-    const schluss = () => api.richtig(mit
-      ? `${a.a} ${MINUS} ${a.b} = ${f.c}. Bei den Einern hast du die ${y.e} zerlegt: ${f.e1} und ${f.e2}.`
-      : `${a.a} ${MINUS} ${a.b} = ${f.c}. Erst die Hunderter, dann die Zehner, dann die Einer.`);
-    const kopf = el('p', { class: 'rterm gross' }, `${a.a} ${MINUS} ${a.b}`);
+    const kopf = stellenKopf(a.a, a.b);
+    const zeigeZeile = (r) => { const z = gruppeVon.get(r).zeile; z.hidden = false; kopf.markiere(r.nr); return z; };
+    const schluss = () => {
+      kopf.markiere(null);
+      api.richtig(mit
+        ? `${a.a} ${MINUS} ${a.b} = ${f.c}. Bei den Einern hast du die ${y.e} zerlegt: ${f.e1} und ${f.e2}.`
+        : `${a.a} ${MINUS} ${a.b} = ${f.c}. Erst die Hunderter, dann die Zehner, dann die Einer.`);
+    };
 
     /* nur Zahlen: ein Rechenpult, die Zeilen erscheinen nacheinander */
     if (!a.material) {
@@ -390,48 +472,58 @@
       });
       zeigeZeile(alle[0]);
       const pad = rechenpult(api, gruppen, schluss);
-      feld.append(kopf, pultMitBlatt(blatt, pad));
+      feld.append(kopf.knoten, pultMitBlatt(blatt, pad));
       return;
     }
 
     /* mit Material: erst ziehen, dann rechnen */
-    let stufe = null;
+    let stufe = null, weg = false;
+    MH.beimVerlassen(() => { weg = true; });
     const w = werkstatt(api, anzahlen(a.a), {
       erlaubt: (s) => (!stufe ? null : s === stufe.erlaubt ? '' : `Jetzt sind die ${MEHRZAHL[stufe.erlaubt]} dran.`),
       beiZug: (s, nachKorb) => {
         if (stufe && nachKorb && w.weg[stufe.erlaubt] === stufe.ziel) fertigStufe();
       },
     });
-    const bruchKnopf = knopf('Eine Zehnerstange aufbrechen', () => {
+    let bruchLaeuft = false;
+    const brechen = () => {
+      if (bruchLaeuft || weg) return;
+      bruchLaeuft = true;
       bruchKnopf.hidden = true;
-      w.aufbrechen();
-      MH.ton('plopp');
-      weiter(++nr);
-    }, 'haupt bruchknopf');
+      w.bruchModus(null);
+      w.hinweis.textContent = '';
+      w.aufbrechen().then(() => {
+        if (weg) return;
+        bruchLaeuft = false;
+        MH.ton('plopp');
+        weiter(++nr);
+      });
+    };
+    const bruchKnopf = knopf('Zehnerstange aufbrechen', brechen, 'haupt bruchknopf');
     bruchKnopf.hidden = true;
     const padBox = el('div', { class: 'schrittpad' });
+    const zerlegTipp = el('p', { class: 'tipp zerlegtipp', hidden: true });
 
+    const eRowTeile = eRows.find((r) => r.typ === 'teile');
+    const eReihen = eRows.filter((r) => r.typ === 'rechne');
     const stufen = [
       { erlaubt: 'H', ziel: y.h, kopf: `Zieh ${menge('H', y.h)} in den Korb.`, rows: [hRow] },
       { erlaubt: 'Z', ziel: y.z, kopf: `Zieh ${menge('Z', y.z)} in den Korb.`, rows: [zRow] },
     ];
     if (mit) {
       stufen.push(
-        { erlaubt: 'E', ziel: f.e1, kopf: `Zieh ${menge('E', f.e1)} in den Korb.`, rows: null },
+        { typ: 'zerlege', rows: [eRowTeile] },
+        { erlaubt: 'E', ziel: f.e1, kopf: `Zieh ${menge('E', f.e1)} in den Korb.`, rows: [eReihen[0]] },
         { typ: 'bruch' },
-        { erlaubt: 'E', ziel: y.e, kopf: `Zieh noch ${menge('E', f.e2)} in den Korb.`, rows: eRows },
+        { erlaubt: 'E', ziel: y.e, kopf: `Jetzt liegen 10 neue Einerwürfel da. Zieh noch ${menge('E', f.e2)} in den Korb.`, rows: [eReihen[1]] },
       );
     } else {
       stufen.push({ erlaubt: 'E', ziel: y.e, kopf: `Zieh ${menge('E', y.e)} in den Korb.`, rows: eRows });
     }
     let nr = 0;
 
-    function fertigStufe() {
-      const aktuell = stufe;
-      stufe = null;
-      w.festlegen();
-      if (!aktuell.rows) { weiter(++nr); return; }
-      // Material ruht, jetzt wird gerechnet
+    // Das Material ruht, jetzt wird gerechnet
+    function rechneStufe(aktuell) {
       w.sperre();
       w.korb.hidden = true;
       w.hinweis.hidden = true;
@@ -446,6 +538,7 @@
       });
       const pad = rechenpult(api, gruppen, () => {
         pad.remove();
+        zerlegTipp.hidden = true;
         if (nr + 1 >= stufen.length) { w.sperre(); schluss(); return; }
         weiter(++nr);
       });
@@ -453,26 +546,45 @@
       insBild(letzte);
     }
 
+    function fertigStufe() {
+      const aktuell = stufe;
+      stufe = null;
+      w.festlegen();
+      rechneStufe(aktuell);
+    }
+
     function weiter(i) {
       nr = i;
       const s = stufen[i];
       if (!s) return;
+      if (s.typ === 'zerlege') {
+        stufe = null;
+        kopf.markiere('e');
+        zerlegTipp.textContent = `Bei den Einern geht ${L.stellen(f.r2).e} ${MINUS} ${y.e} nicht. Zerlege die ${y.e}: Zuerst nimmst du so viel weg, dass du beim vollen Zehner landest.`;
+        zerlegTipp.hidden = false;
+        rechneStufe(s);
+        return;
+      }
       w.korb.hidden = false;
       w.hinweis.hidden = false;
       if (s.typ === 'bruch') {
         stufe = null;
+        kopf.markiere('e');
+        w.sperre(false);
         w.kopf('Du brauchst noch Einerwürfel, aber es liegen keine mehr da.');
-        w.hinweis.textContent = 'Tausche: Eine Zehnerstange ist so viel wie 10 Einerwürfel.';
+        w.hinweis.textContent = 'Zieh eine Zehnerstange zu den Einern. Sie bricht in 10 Einerwürfel auseinander.';
+        w.bruchModus(brechen);
         bruchKnopf.hidden = false;
         insBild(bruchKnopf);
         return;
       }
+      kopf.markiere(s.erlaubt.toLowerCase());
       w.sperre(false);
       stufe = s;
       w.hinweis.textContent = '';
       w.kopf(s.kopf);
     }
-    feld.append(kopf, w.matte, w.korb, bruchKnopf, w.hinweis, blatt, padBox);
+    feld.append(kopf.knoten, w.matte, w.korb, bruchKnopf, w.hinweis, zerlegTipp, blatt, padBox);
     weiter(0);
     const rollen = requestAnimationFrame(() => {
       const ueberstand = w.korb.getBoundingClientRect().bottom - window.innerHeight + 8;

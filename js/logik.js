@@ -631,6 +631,118 @@
   L.platzPaeckchen = (n = 4) => ({ art: 'paeckchen', zeilen: Array.from({ length: n }, () => L.platzAufgabe()) });
   L.legeLuecke = () => { const t = L.platzAufgabe(); return { art: 'legeluecke', a: t.a, b: t.b }; };
 
+  /* ---------- Weitere Formate zu Haus 12: Lösungswort, Kette, Route, Tresor, Geschichten ---------- */
+
+  // Leichte Aufgabe: nur Einer, volle Zehner oder volle Hunderter, nie ein Übergang
+  L.einfachAufgabe = () => {
+    const art = L.eins(['e', 'e', 'z', 'h']);
+    if (art === 'h') { const bh = L.ganz(1, 8); return { a: L.zahl(L.ganz(bh + 1, 9), L.ganz(1, 9), L.ganz(0, 9)), b: bh * 100 }; }
+    if (art === 'z') { const bz = L.ganz(1, 8); return { a: L.zahl(L.ganz(1, 9), L.ganz(bz + 1, 9), L.ganz(0, 9)), b: bz * 10 }; }
+    const e = L.ganz(3, 9);
+    return { a: L.zahl(L.ganz(1, 9), L.ganz(1, 9), e), b: L.ganz(1, e - 1) };
+  };
+  // Hinweis für diese Aufgaben
+  L.einfachHinweis = (a, b, getippt) => (b < 10 ? L.halbHinweis(a, b, getippt) : L.schrittHinweis(a, b, getippt));
+
+  // Lösungswort: jede Rechnung schenkt einen Buchstaben, dazu gehört ein Bild
+  L.LOESUNGSWOERTER = [
+    ['LUPE', 'magnifying-glass-tilted-left'], ['PAKET', 'package'], ['KRONE', 'crown'], ['STERN', 'star'],
+    ['BIENE', 'honeybee'], ['POKAL', 'trophy'], ['WAAGE', 'balance-scale'], ['RAKETE', 'rocket'],
+    ['LEITER', 'ladder'], ['ZIEGEL', 'brick'], ['BALLON', 'balloon'], ['PUZZLE', 'puzzle-piece'],
+  ];
+  // höchstens fünf Buchstaben, damit alle Rechnungen mit dem Ziffernfeld auf den Bildschirm passen
+  L.loesungswort = (wunsch) => {
+    const [wort, bild] = wunsch ? L.LOESUNGSWOERTER.find((x) => x[0] === wunsch) : L.eins(L.LOESUNGSWOERTER.filter((x) => x[0].length <= 5));
+    const zeilen = [];
+    wort.split('').forEach((buchstabe) => {
+      let t, n = 0;
+      do { t = L.einfachAufgabe(); n++; } while (n < 30 && zeilen.some((z) => z.a === t.a && z.b === t.b));
+      zeilen.push({ a: t.a, b: t.b, buchstabe });
+    });
+    return { art: 'raetselwort', wort, bild, zeilen };
+  };
+
+  // Die Rechenschritte als Karten: 452 − 200 = 252, 252 − 30 = 222, … (mit Zerlegung zwei Einer-Schritte)
+  L.kettenSchritte = (a, b) => {
+    const f = L.schrittFolge(a, b), y = L.stellen(b);
+    const teile = f.mit ? [y.h * 100, y.z * 10, f.e1, f.e2] : [y.h * 100, y.z * 10, y.e];
+    let pos = a;
+    return teile.map((ab) => { const s = { von: pos, ab, bis: pos - ab, stelle: L.stelleVon(ab) }; pos -= ab; return s; });
+  };
+  L.kette = (mit) => Object.assign({ art: 'kette' }, L.halbAufgabe(mit));
+
+  // Route: Von a nach a − b mit Sprung-Chips. Dazu ein paar Chips, die verlocken, aber nicht passen
+  L.route = (mit) => {
+    const t = L.halbAufgabe(mit), y = L.stellen(t.b);
+    const noetig = L.kettenSchritte(t.a, t.b).map((s) => s.ab);
+    const verbot = new Set([...noetig, y.e]); // y.e: ohne Zerlegung ist es nötig, mit Zerlegung würde es die Zerlegung umgehen
+    const kandidaten = L.misch([y.z, y.h * 10, y.e * 10, (y.h + 1) * 100, (y.z + 1) * 10, y.h, y.e + 1, y.z * 100].filter((n) => n > 0 && n < 1000));
+    const falsch = [];
+    kandidaten.forEach((n) => { if (!verbot.has(n) && !falsch.includes(n) && falsch.length < 3) falsch.push(n); });
+    return { art: 'route', a: t.a, b: t.b, mit, chips: L.misch([...noetig, ...falsch]) };
+  };
+
+  // Tresor: a − ? = c, der Code ist b (alle Ziffern von c sind kleiner als die von a, also hat b keine Null)
+  L.tresor = () => { const t = L.platzAufgabe(); return { art: 'tresor', a: t.a, b: t.b, c: t.a - t.b }; };
+
+  /* Rechengeschichten: jede mit drei Arten (wegnehmen, mehr, fehlt), alle rechnet man a − b */
+  L.GESCHICHTEN = [
+    { bild: 'brick',
+      weg: 'Auf der Baustelle liegen {a} Ziegelsteine. {b} Ziegelsteine werden verbaut. Wie viele Ziegelsteine liegen noch da?',
+      mehr: 'Der rote Turm besteht aus {a} Ziegelsteinen, der blaue Turm aus {b} Ziegelsteinen. Wie viele Ziegelsteine hat der rote Turm mehr?',
+      fehlt: 'Für die Mauer braucht man {a} Ziegelsteine. {b} Ziegelsteine liegen schon bereit. Wie viele Ziegelsteine fehlen noch?',
+      satz: { weg: 'Es liegen noch {c} Ziegelsteine da.', mehr: 'Der rote Turm hat {c} Ziegelsteine mehr.', fehlt: 'Es fehlen noch {c} Ziegelsteine.' } },
+    { bild: 'balloon',
+      weg: 'Beim Fest gibt es {a} Luftballons. {b} Luftballons fliegen davon. Wie viele Luftballons sind noch da?',
+      mehr: 'Am roten Stand hängen {a} Luftballons, am blauen Stand {b} Luftballons. Wie viele Luftballons hängen am roten Stand mehr?',
+      fehlt: 'Für die Feier sollen {a} Luftballons aufgepustet werden. {b} Luftballons sind schon fertig. Wie viele Luftballons fehlen noch?',
+      satz: { weg: 'Es sind noch {c} Luftballons da.', mehr: 'Am roten Stand hängen {c} Luftballons mehr.', fehlt: 'Es fehlen noch {c} Luftballons.' } },
+    { bild: 'honeybee',
+      weg: 'Im Bienenstock wohnen {a} Bienen. {b} Bienen fliegen zum Sammeln aus. Wie viele Bienen bleiben im Stock?',
+      mehr: 'Im alten Bienenstock leben {a} Bienen, im neuen Bienenstock {b} Bienen. Wie viele Bienen leben im alten Stock mehr?',
+      fehlt: 'Der Bienenstock soll {a} Bienen haben. Schon {b} Bienen sind eingezogen. Wie viele Bienen fehlen noch?',
+      satz: { weg: 'Im Stock bleiben {c} Bienen.', mehr: 'Im alten Stock leben {c} Bienen mehr.', fehlt: 'Es fehlen noch {c} Bienen.' } },
+    { bild: 'gem-stone',
+      weg: 'In der Schatzkiste liegen {a} Edelsteine. Die Piraten nehmen {b} Edelsteine mit. Wie viele Edelsteine bleiben in der Kiste?',
+      mehr: 'Die Königin besitzt {a} Edelsteine, der König besitzt {b} Edelsteine. Wie viele Edelsteine hat die Königin mehr?',
+      fehlt: 'Die Krone soll mit {a} Edelsteinen verziert werden. {b} Edelsteine sind schon eingesetzt. Wie viele Edelsteine fehlen noch?',
+      satz: { weg: 'In der Kiste bleiben {c} Edelsteine.', mehr: 'Die Königin hat {c} Edelsteine mehr.', fehlt: 'Es fehlen noch {c} Edelsteine.' } },
+    { bild: 'package',
+      weg: 'Im Lager liegen {a} Pakete. Der Lastwagen holt {b} Pakete ab. Wie viele Pakete bleiben im Lager?',
+      mehr: 'Am Montag werden {a} Pakete ausgeliefert, am Dienstag {b} Pakete. Wie viele Pakete sind es am Montag mehr?',
+      fehlt: 'Der Lastwagen soll {a} Pakete laden. {b} Pakete sind schon eingeladen. Wie viele Pakete fehlen noch?',
+      satz: { weg: 'Im Lager bleiben {c} Pakete.', mehr: 'Am Montag sind es {c} Pakete mehr.', fehlt: 'Es fehlen noch {c} Pakete.' } },
+    { bild: 'star',
+      weg: 'Am Abend leuchten {a} Sterne am Himmel. {b} Sterne verschwinden hinter den Wolken. Wie viele Sterne leuchten noch?',
+      mehr: 'In der ersten Nacht zählt Frieda {a} Sterne, in der zweiten Nacht {b} Sterne. Wie viele Sterne sind es in der ersten Nacht mehr?',
+      fehlt: 'Für das Sternenbild werden {a} Sterne gebraucht. {b} Sterne hängen schon. Wie viele Sterne fehlen noch?',
+      satz: { weg: 'Es leuchten noch {c} Sterne.', mehr: 'In der ersten Nacht sind es {c} Sterne mehr.', fehlt: 'Es fehlen noch {c} Sterne.' } },
+    { bild: 'rocket',
+      weg: 'Die Rakete startet mit {a} Litern Treibstoff. Auf dem Flug zum Mond werden {b} Liter verbraucht. Wie viele Liter bleiben im Tank?',
+      mehr: 'Rakete A tankt {a} Liter, Rakete B tankt {b} Liter. Wie viele Liter tankt Rakete A mehr?',
+      fehlt: 'Der Tank fasst {a} Liter. Es sind schon {b} Liter drin. Wie viele Liter fehlen noch?',
+      satz: { weg: 'Im Tank bleiben {c} Liter.', mehr: 'Rakete A tankt {c} Liter mehr.', fehlt: 'Es fehlen noch {c} Liter.' } },
+  ];
+  L.GESCHICHTEN_FEHLER = {
+    plus: {
+      weg: 'Es wird etwas weggenommen. Das heißt minus.',
+      mehr: 'Du suchst den Unterschied. Den findest du mit minus.',
+      fehlt: 'Du kennst das Ganze und das, was schon da ist. Was noch fehlt, findest du mit minus.',
+    },
+    umgekehrt: 'Du kannst nicht mehr wegnehmen, als da ist. Die große Zahl steht vorn.',
+  };
+  L.geschichte = (mit) => {
+    const g = L.eins(L.GESCHICHTEN), typ = L.eins(['weg', 'mehr', 'fehlt']);
+    const t = L.halbAufgabe(mit), c = t.a - t.b;
+    const fuelle = (text) => text.replace('{a}', t.a).replace('{b}', t.b).replace('{c}', c);
+    const optionen = L.misch([
+      { op: '-', a: t.a, b: t.b, ok: true },
+      { op: '+', a: t.a, b: t.b, ok: false, tipp: L.GESCHICHTEN_FEHLER.plus[typ] },
+      { op: '-', a: t.b, b: t.a, ok: false, tipp: L.GESCHICHTEN_FEHLER.umgekehrt },
+    ]);
+    return { art: 'geschichte', a: t.a, b: t.b, mit, bild: g.bild, typ, text: fuelle(g[typ]), antwort: fuelle(g.satz[typ]), optionen };
+  };
+
   /* ---------- Falsche Ergebnisse, die zu typischen Fehlern gehören ---------- */
   L.halbFalsche = (a, b) => {
     const x = L.stellen(a), y = L.stellen(b), c = a - b;
@@ -671,6 +783,21 @@
         return { a, op: '-', b, mit: m, stimmt, ergebnis: stimmt ? a - b : L.halbFalsche(a, b)[0] };
       }),
     };
+  };
+
+  // Hinweis zu einem einzelnen Schritt wie 456 − 200 oder 256 − 30 (b ist ein ganzer Hunderter, Zehner oder Einer).
+  // Die Rechenhilfe nennt die vollen Zahlen: „Rechne mit den Zehnern: 50 − 30“
+  L.schrittHinweis = (a, b, getippt) => {
+    const stelle = L.stelleVon(b);
+    const wort = { H: 'Hunderter', Z: 'Zehner', E: 'Einer' }[stelle];
+    const dativ = { H: 'Hundertern', Z: 'Zehnern', E: 'Einern' }[stelle];
+    const k = stelle.toLowerCase();
+    const g = L.stellen(getippt), r = L.stellen(a - b), x = L.stellen(a);
+    if (getippt === a + b) return 'Achtung, hier steht minus: Es wird etwas weggenommen.';
+    if (['h', 'z', 'e'].some((t) => t !== k && g[t] !== r[t])) {
+      return `Bei dieser Rechnung ändern sich nur die ${wort}. Die anderen Stellen bleiben gleich.`;
+    }
+    return `Rechne mit den ${dativ}: ${x[k] * { h: 100, z: 10, e: 1 }[k]} ${L.OP['-']} ${b}.`;
   };
 
   // Hinweis, wenn bei einer Aufgabe mit Zehnern/Hundertern und Einern das falsche Ergebnis getippt wurde

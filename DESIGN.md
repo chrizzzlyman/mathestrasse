@@ -67,6 +67,9 @@ Bekommt ein bestehendes Haus neue Zimmer, sind dort „Richtfest“ und „Goldh
 - Zimmertitel dürfen lang sein: die Kopfzeile im Zimmer lässt den Titel neben Knopf und Bild umbrechen
   (`.uebungskopf h1`), auch auf dem Handy. Sehr lange Schildtexte (über 48 Zeichen) werden automatisch etwas kleiner gesetzt.
 - Zahlenstrahl-Bögen und farbige Schrittzahlen aus Haus 12 (`.strahl`, `.schrittnr`) sind für ähnliche Aufgaben wiederverwendbar.
+- Übungsformate dürfen sich nicht wiederholen: ein Haus braucht mehrere Spielarten (ziehen, ordnen, drehen, wählen, rechnen).
+  Haus 12 hat dafür Lösungswort, Rechenkette, Raketenroute, Tresor mit Zahlenrädern und Rechengeschichten
+  (`js/uebungen-spiele.js`, Stile unter „Mathehaus 12: Spielformate“ in `css/stil.css`).
 - Jedem Zimmer ein `bild` geben (siehe README).
 - Zwei besondere Abzeichen über `abzeichen` in der Haus-Datei festlegen.
 - Neue Bildschirme in Handy-, Tablet- (quer: ohne Scrollen bis „Prüfen“) und sehr breiter Größe ansehen:

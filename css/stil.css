@@ -240,7 +240,7 @@ button.grundstueck:hover .bild, button.grundstueck:focus-visible .bild { transfo
 /* ---------- Übung ---------- */
 .uebung { width: 100%; max-width: 880px; margin: 0 auto; padding: .9rem .8rem 2rem; }
 .uebungskopf { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
-.uebungskopf h1 { margin: 0; font-size: 1.5rem; flex: 1 1 8rem; min-width: 0; }
+.uebungskopf h1 { margin: 0; font-size: 1.5rem; flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .uebungskopf .zimmerbild { width: 44px; height: 44px; }
 .ziegel { display: flex; gap: 5px; margin: .9rem 0; }
 .ziegel i { flex: 1; height: 20px; border-radius: 6px; background: rgba(255, 255, 255, .65); box-shadow: inset 0 2px 5px rgba(23, 35, 63, .15); }
@@ -335,7 +335,7 @@ button.grundstueck:hover .bild, button.grundstueck:focus-visible .bild { transfo
 .stellentafel { display: flex; gap: .6rem; }
 .spalte { display: flex; flex-direction: column; align-items: center; gap: .4rem; font-family: var(--anzeige); font-size: 1.8rem; font-weight: 800; }
 .lueckenreihe .grosszahl { white-space: nowrap; }
-.loch { display: inline-block; width: 1.1em; border: 3px dashed var(--z); background: var(--papier); border-radius: 10px; text-align: center; color: var(--z); margin: 0 .05em; }
+.loch { display: inline-block; min-width: 1.1em; padding-inline: .15em; border: 3px dashed var(--z); background: var(--papier); border-radius: 10px; text-align: center; color: var(--z); margin: 0 .05em; }
 .probe { min-height: 1.5em; }
 .ziffernwahl { max-width: 440px; gap: .7rem; }
 .ziffernwahl .knopf { width: 64px; font-size: 1.5rem; padding: 0; }
@@ -478,7 +478,7 @@ button.grundstueck:hover .bild, button.grundstueck:focus-visible .bild { transfo
 .plaettchen.gewaehlt { outline: 4px solid #7b3fe4; outline-offset: 2px; }
 .plaettchen.wird-gezogen { opacity: .25; }
 .plaettchen.geist { position: fixed; z-index: 50; margin: 0; transform: translate(-50%, -50%) scale(1.3); pointer-events: none; animation: none; }
-.loch { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 3px dashed #aab3c6; }
+.schiebeloch { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 3px dashed #aab3c6; }
 .schiebehinweis { min-height: 1.5em; margin: -.4rem 0; }
 
 /* Bündeln: die Bühne für den Film liegt über der Stellentafel */
@@ -640,7 +640,7 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 46px; --stange
 .mauer span.stein { background: linear-gradient(#ffdcb4, #ffc98e); box-shadow: inset 0 -6px 0 #e39f58; padding-bottom: 5px; }
 
 .ballon.daneben { opacity: .4; animation: none; cursor: default; }
-.loch.gefunden { color: var(--gut); }
+.loch.gefunden { color: var(--gut); border-color: transparent; background: none; }
 .aussagen.rechnungsliste { grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); width: min(100%, 560px); }
 .rechnungsliste .knopf.aussage { padding-inline: .4em 1.3em; }
 
@@ -778,7 +778,7 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 46px; --stange
   .haufen .gz.z, .tafelfuss .gz.z { width: 28px; }
   .haufen { gap: 3px; }
   .schiebetafel .haufen { gap: 6px; }
-  .plaettchen, .loch { width: 34px; height: 34px; }
+  .plaettchen, .schiebeloch { width: 34px; height: 34px; }
   .buendelsatz { font-size: 1.2rem; }
   .knopf.buendler { font-size: .95rem; }
   .stempelkasten { gap: .45rem; }
@@ -849,11 +849,11 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 46px; --stange
 .strahl .linie { grid-row: 2; grid-column: 1 / -1; width: calc(100% + 1.2rem); height: 4px; border-radius: 2px; background: var(--tinte); align-self: center; }
 .strahl .skn { grid-row: 3; position: relative; width: 0; padding-top: .8rem; display: flex; justify-content: center; white-space: nowrap; }
 .strahl .skn::before { content: ''; position: absolute; left: -2px; top: -.5rem; width: 4px; height: 1.15rem; border-radius: 2px; background: var(--tinte); }
-.strahl .spr { grid-row: 1; position: relative; width: 100%; height: 3.3rem; }
+.strahl .spr { grid-row: 1; position: relative; width: 100%; height: 4.5rem; }
 .strahl .skn.k1 { grid-column: 1; } .strahl .skn.k2 { grid-column: 3; } .strahl .skn.k3 { grid-column: 5; }
 .strahl .spr.rechts { grid-column: 4; }
 .strahl .spr.links { grid-column: 2; }
-.strahl .spruch { position: absolute; left: 50%; top: 0; translate: -50% 0; padding: .06em .45em .1em; border-radius: 12px; background: var(--schild); color: #fff; font-size: .85em; line-height: 1.25; box-shadow: 0 3px 0 #143a87; white-space: nowrap; }
+.strahl .spruch { position: absolute; left: 50%; top: 0; translate: -50% 0; z-index: 2; padding: .06em .45em .1em; border-radius: 12px; background: var(--schild); color: #fff; font-size: .85em; line-height: 1.25; box-shadow: 0 3px 0 #143a87; white-space: nowrap; }
 .strahl .bogen { position: absolute; left: 0; right: 0; bottom: -.15rem; height: 2.15rem; border: 4px solid var(--schild); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
 .strahl .bogen::after { content: ''; position: absolute; left: -10px; bottom: -4px; border: 8px solid transparent; border-top: 12px solid var(--schild); border-bottom: 0; }
 .strahl.unklar .spruch { background: #aab5d4; box-shadow: 0 3px 0 #8793a8; }
@@ -861,6 +861,28 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 46px; --stange
 .strahl.unklar .bogen::after { border-top-color: #aab5d4; }
 .strahl .rluecke { font-size: 1em; }
 .rzeile.zerlegzeile { flex-wrap: wrap; }
+
+/* Die Aufgabe oben: die Stelle, mit der gerade gerechnet wird, leuchtet */
+.schrittkopf .d { display: inline-block; padding: 0 .03em; border-radius: 10px; transition: background-color .25s, color .25s; }
+.schrittkopf[data-stelle="h"] .d.h { background: #ccf5cc; color: var(--h); box-shadow: 0 5px 0 -1px var(--h); }
+.schrittkopf[data-stelle="z"] .d.z { background: #ffd0cc; color: var(--z); box-shadow: 0 5px 0 -1px var(--z); }
+.schrittkopf[data-stelle="e"] .d.e { background: #cfe5ff; color: var(--e); box-shadow: 0 5px 0 -1px var(--e); }
+.zerlegmarke { display: inline-block; justify-self: start; padding: .05em .55em .12em; margin-right: .25rem; border-radius: 999px; background: var(--e); color: #fff; font-family: var(--anzeige); font-size: .6em; line-height: 1.3; }
+.zerlegtipp { max-width: 34ch; text-align: center; }
+
+/* Zehnerstange aufbrechen: ziehen, wackeln, in 10 Würfel zerfallen */
+.legematte { position: relative; }
+.tafelspalte.bruchziel { outline: 4px dashed var(--sonne-tief); outline-offset: -7px; }
+button.teilstueck.bruchreif { box-shadow: 0 0 0 4px rgba(255, 197, 49, .75), 0 3px 0 var(--kante); animation: bruchreif 1.1s ease-in-out infinite; }
+@keyframes bruchreif { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+.teilstueck.bricht { animation: bricht .65s ease-in-out forwards; z-index: 3; }
+@keyframes bricht {
+  0% { transform: none; } 15% { transform: rotate(-7deg) scale(1.2); } 30% { transform: rotate(7deg) scale(1.2); }
+  45% { transform: rotate(-5deg) scale(1.25); } 60% { transform: rotate(5deg) scale(1.25); filter: brightness(1.25); }
+  100% { transform: scale(1.3); filter: brightness(1.4); opacity: 0; }
+}
+.teilstueck.unsichtbar { visibility: hidden; }
+.teilstueck.flug { position: absolute; z-index: 6; margin: 0; pointer-events: none; background: #fff3bf; box-shadow: 0 3px 0 var(--sonne-tief); }
 
 /* Antworten mit zwei Knöpfen */
 .zweiwege { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
@@ -894,9 +916,103 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 46px; --stange
 .art-schritte, .art-legeluecke, .art-zwergriese, .art-zerlegen, .art-stachel, .art-vorhersage, .art-zerlegungswahl { align-items: center; }
 .art-zwergriese .zweiter-schritt, .art-zerlegen .zweiter-schritt, .art-stachel .zweiter-schritt, .art-vorhersage .zweiter-schritt, .art-legeluecke .zweiter-schritt, .art-zerlegungswahl .zweiter-schritt { width: 100%; align-items: center; }
 
+/* ---------- Mathehaus 12: Spielformate ---------- */
+.art-raetselwort, .art-kette, .art-route, .art-tresor, .art-geschichte { align-items: center; }
+.art-route .zweiter-schritt, .art-geschichte .zweiter-schritt { width: 100%; align-items: center; }
+
+/* Lösungswort */
+.loesungswort { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .4rem; min-height: 3.6rem; }
+.wortfeld { display: grid; place-items: center; width: 2.4rem; height: 3rem; border: 3px dashed #aab5d4; border-radius: 12px; background: var(--flaeche); font-family: var(--anzeige); font-size: 1.7rem; font-weight: 800; color: var(--schild); }
+.wortfeld.da { border-style: solid; border-color: var(--schild); background: var(--papier); animation: kachelpop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.loesungswort.fertig .wortfeld.da { border-color: #5cc46c; background: var(--gut-hell); color: var(--gut); }
+.wortbild { width: 3.1rem; height: 3.1rem; margin-left: .6rem; animation: huepfen 1s ease-out; }
+.buchstabenkachel { display: grid; place-items: center; width: 2.1em; height: 2.1em; margin-left: .3em; border: 3px dashed #aab5d4; border-radius: 12px; font-family: var(--anzeige); font-size: .85em; color: #aab5d4; line-height: 1; }
+.buchstabenkachel.da { border-style: solid; border-color: var(--schild); background: var(--schild); color: #fff; animation: kachelpop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.rblatt.spalten .rzeile.buchstabenzeile { grid-template-columns: var(--a, 3em) .9em var(--b, 3em) .9em var(--c, 3em) auto; }
+@keyframes kachelpop { from { transform: scale(0) rotate(-25deg); } 60% { transform: scale(1.2) rotate(4deg); } }
+
+/* Rechenkette */
+.kette { display: flex; flex-direction: column; align-items: center; gap: .5rem; width: 100%; }
+.kettenzeile { display: flex; align-items: center; gap: .6rem; }
+.platz.kettenplatz { width: min(72vw, 330px); height: 64px; }
+.knopf.zahlkarte.kettenkarte { min-width: 0; width: 100%; padding-inline: .3em; font-size: clamp(1.1rem, 4.6vw, 1.4rem); white-space: nowrap; }
+.kettenkarte .rzahl { text-align: center; }
+.art-kette .vorrat { gap: .6rem; }
+.art-kette .vorrat .kettenkarte { width: auto; min-width: 0; padding-inline: .6em; }
+.schrittnr.neutral { background: var(--schild); }
+
+@media (max-height: 800px) and (min-width: 481px) { .platz.kettenplatz { height: 54px; } .kette { gap: .35rem; } }
+
+/* Raketenroute */
+.routenbahn { width: min(100%, 580px); padding: .4rem 2.8rem 2.6rem; }
+.routenspur { position: relative; height: 5.4rem; }
+.routenlinie { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--schild) 0 14px, transparent 14px 22px); }
+.routenflug { position: absolute; left: calc(var(--p, 1) * 100%); bottom: 6px; translate: -50% 0; display: flex; flex-direction: column-reverse; align-items: center; transition: left .7s cubic-bezier(.3, 1.15, .5, 1); }
+.routenrakete { width: 3.3rem; height: 3.3rem; transform: rotate(-135deg); } /* die Rakete im Bild zeigt nach rechts oben, hier fliegt sie nach links */
+.routenrakete.gelandet { animation: landen .8s ease-out; }
+@keyframes landen { 40% { translate: 0 -14px; } 70% { translate: 0 0; } 85% { translate: 0 -5px; } }
+.routenstand { padding: 0 .5em; border-radius: 10px; background: var(--schild); color: #fff; font-family: var(--zahl); font-size: 1.05rem; font-weight: 700; line-height: 1.5; }
+.routenmarke { position: absolute; bottom: -2.5rem; display: flex; flex-direction: column; align-items: center; font-size: .85rem; line-height: 1.2; color: var(--leise); }
+.routenmarke b { font-family: var(--zahl); font-size: 1.3rem; color: var(--tinte); }
+.routenmarke::before { content: ''; width: 4px; height: .9rem; margin-bottom: .1rem; border-radius: 2px; background: var(--tinte); }
+.routenmarke.ziel { left: 0; translate: -50% 0; } .routenmarke.start { right: 0; translate: 50% 0; }
+.routenfolge { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .5rem; max-width: 100%; font-family: var(--zahl); font-size: 1.35rem; font-weight: 700; }
+.routenchip { border-radius: 999px; padding: 0 .55em; color: #fff; }
+.routenchip.h { background: var(--h); } .routenchip.z { background: var(--z); } .routenchip.e { background: var(--e); }
+.chipkasten { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; max-width: 560px; }
+.knopf.sprungchip { min-width: 4.6rem; font-family: var(--zahl); font-size: 1.5rem; }
+.sprungchip.h { background: #ccf5cc; color: var(--h); } .sprungchip.z { background: #ffd0cc; color: var(--z); } .sprungchip.e { background: #cfe5ff; color: var(--e); }
+.knopf.sprungchip:disabled { opacity: .3; }
+.routenstatus { min-height: 1.5em; margin: 0; text-align: center; }
+
+/* Tresor */
+.codeloch { display: inline-grid; place-items: center; min-width: 1.5em; border: 3px dashed var(--z); border-radius: 10px; color: var(--z); }
+.tresorkasten { position: relative; width: min(100%, 340px); aspect-ratio: 1 / .78; margin: .4rem auto 0; padding: 14px; border-radius: 28px; background: linear-gradient(145deg, #8f9bb5, #5d6a88); box-shadow: 0 8px 0 #3d4863, inset 0 0 0 4px #aab4ca; perspective: 900px; }
+.tresorinnen { position: absolute; inset: 14px; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: radial-gradient(circle at 50% 60%, #34457a, #101a36); }
+.tresorinnen .schatz { width: 34%; opacity: 0; scale: .3; filter: drop-shadow(0 0 14px rgba(255, 235, 120, .9)); }
+.tresorkasten.offen .schatz { opacity: 1; scale: 1; transition: scale .6s cubic-bezier(.3, 1.8, .5, 1) .5s, opacity .3s .5s; }
+.funkel { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff3a8; opacity: 0; }
+.funkel.f1 { left: 26%; top: 28%; } .funkel.f2 { right: 24%; top: 36%; } .funkel.f3 { left: 40%; bottom: 20%; }
+.tresorkasten.offen .funkel { animation: funkeln 1.4s ease-in-out .9s infinite; }
+.tresorkasten.offen .funkel.f2 { animation-delay: 1.2s; } .tresorkasten.offen .funkel.f3 { animation-delay: 1.5s; }
+@keyframes funkeln { 0%, 100% { opacity: 0; scale: .3; } 50% { opacity: 1; scale: 1.3; } }
+.tresortuer { position: absolute; inset: 14px; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: linear-gradient(160deg, #c8cfe0, #8995b1); box-shadow: inset 0 0 0 4px #e3e8f2, inset 0 -8px 0 rgba(0, 0, 0, .12); transform-origin: left center; transition: transform .9s cubic-bezier(.5, 0, .2, 1), opacity .3s .8s; }
+.tresorkasten.offen .tresortuer { transform: rotateY(78deg); opacity: 0; pointer-events: none; }
+.tresorgriff { position: absolute; right: .55rem; top: 50%; width: 1.3rem; height: 1.3rem; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #d49500); box-shadow: 0 2px 0 #8a6200; }
+.raeder { display: flex; gap: .55rem; margin-right: .8rem; }
+.rad { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .3rem .4rem .45rem; border-radius: 16px; background: #29345a; box-shadow: inset 0 3px 8px rgba(0, 0, 0, .5); }
+.radkopf { font-family: var(--anzeige); font-size: .95rem; line-height: 1.1; color: #fff; }
+.rad.h .radkopf { color: #8ce38d; } .rad.z .radkopf { color: #ff9f97; } .rad.e .radkopf { color: #8fc2ff; }
+.radzahl { display: grid; place-items: center; width: 3.1rem; height: 3.5rem; border-radius: 10px; background: #fff; font-family: var(--zahl); font-size: 2.3rem; font-weight: 800; color: var(--tinte); overflow: hidden; }
+.radzahl.rollt { animation: radrollt .24s ease-out; }
+@keyframes radrollt { from { translate: 0 -45%; opacity: .2; } }
+.radzahl.falsch { background: #ffe4e0; color: #b3261d; }
+.rad.fest .radzahl { background: var(--gut-hell); color: var(--gut); }
+.radknopf { display: grid; place-items: center; width: 3.1rem; height: 2.3rem; padding: 0; border: 0; border-radius: 10px; background: var(--sonne); color: var(--tinte); box-shadow: 0 3px 0 var(--sonne-tief); cursor: pointer; touch-action: manipulation; }
+.radknopf .symbol { width: 1.5rem; height: 1.5rem; stroke-width: 3.2; }
+.radknopf:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 var(--sonne-tief); }
+.radknopf:disabled { opacity: .3; cursor: default; }
+.radknopf:focus-visible { outline: 4px solid #7b3fe4; outline-offset: 2px; }
+.art-tresor .pruefen { margin-top: .6rem; }
+
+/* Rechengeschichte */
+.erzaehlbilder { display: flex; justify-content: center; gap: .5rem; }
+.erzaehlbilder img { width: 2.6rem; height: 2.6rem; }
+.erzaehlung { max-width: 34ch; margin: 0; font-size: 1.35rem; line-height: 1.45; text-align: center; }
+.rechnungswahl { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+.knopf.wahl.rechnung { min-height: 56px; }
+
 @media (max-width: 480px) {
   .zwergbild { flex-basis: 2.6rem; }
-  .strahl .spr { height: 2.9rem; }
+  .strahl .spr { height: 3.9rem; }
   .strahl .bogen { height: 1.8rem; }
   .ziffernblatt { gap: .25rem; }
+  .routenbahn { padding-inline: 2.2rem; }
+  .erzaehlung { font-size: 1.2rem; }
+  .radzahl { width: 2.8rem; height: 3.2rem; font-size: 2.1rem; }
+  .radknopf { width: 2.8rem; }
+  .art-kette { gap: .8rem; }
+  .platz.kettenplatz { height: 52px; }
+  .kette { gap: .35rem; }
+  .art-geschichte, .art-route { gap: 1rem; }
 }

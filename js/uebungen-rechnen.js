@@ -50,6 +50,7 @@
         l.knoten.textContent = l.wert;
         l.knoten.classList.toggle('aktiv', l === aktiv);
         l.knoten.setAttribute('aria-label', l.wert ? `Lücke mit ${l.wert}` : 'leere Lücke');
+        if (l.beiAenderung) l.beiAenderung(l.wert);
       });
       gruppen.forEach((g) => { if (g.zeile) g.zeile.classList.toggle('dran', Boolean(aktiv) && g === aktiv.gruppe && gruppen.length > 1); });
       pruefe.disabled = !aktiv || !aktiv.gruppe.luecken.every((l) => l.wert !== '');

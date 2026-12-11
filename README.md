@@ -88,14 +88,20 @@ Vorhandene Aufgabenformate (`art`):
 | `merkspruch` | `wie`: `H` oder `Z` |
 | `mauer`, `ergebnisballons`, `friedafehler` | werden von `js/logik.js` erzeugt (ab Haus 12 auch halbschriftlich: `mit: true/false`) |
 | `zwergriese`, `zerlegen`, `stachel`, `vorhersage`, `zerlegungswahl`, `schritte`, `legeluecke` | Haus 12, werden von `js/logik.js` erzeugt (`L.zwergRiese`, `L.zerlegAufgabe`, `L.stachelGruppe`, `L.vorhersage`, `L.zerlegungswahl`, `L.schritte`, `L.legeLuecke`) |
+| `raetselwort` | Haus 12: `{ wort, bild, zeilen: [{ a, b, buchstabe }] }`, jede Rechnung schenkt einen Buchstaben (`L.loesungswort()`) |
+| `kette` | Haus 12: `a`, `b`, `mit`; die Rechenschritte (`L.kettenSchritte`) liegen als Karten in der richtigen Reihenfolge (`L.kette(mit)`) |
+| `route` | Haus 12: `a`, `b`, `mit`, `chips`; Sprünge auf dem Zahlenstrahl, jeder Chip nur einmal (`L.route(mit)`) |
+| `tresor` | Haus 12: `a`, `b`, `c`; Platzhalteraufgabe `a − ? = c` mit Zahlenschloss (`L.tresor()`) |
+| `geschichte` | Haus 12: `a`, `b`, `typ` (`weg`, `mehr`, `fehlt`), `text`, `antwort`, `optionen`; erst die Rechnung wählen, dann rechnen (`L.geschichte(mit)`) |
 
 Die Formate von `anzahlen` bis `stellenraetsel` stehen in `js/uebungen-stellen.js`,
 die ab `paeckchen` (Plus und Minus) in `js/uebungen-rechnen.js`,
-die halbschriftlichen aus Haus 12 in `js/uebungen-halbschriftlich.js` (nutzt die Bausteine aus `MH.bausteine.rechnen`).
+die halbschriftlichen aus Haus 12 in `js/uebungen-halbschriftlich.js` (nutzt die Bausteine aus `MH.bausteine.rechnen`),
+die Spielformate aus Haus 12 (`raetselwort`, `kette`, `route`, `tresor`, `geschichte`) in `js/uebungen-spiele.js`.
 
 ## Abzeichen
 
-24 Abzeichen: 8 für die ganze Straße und je Haus 4 (Richtfest, zwei besondere, Goldhaus).
+25 Abzeichen: 8 für die ganze Straße, je Haus Richtfest und Goldhaus sowie die besonderen Abzeichen aus der `abzeichen`-Liste des Hauses (Haus 9 bis 11: je zwei, Haus 12: drei).
 Sie werden in `js/abzeichen.js` allein aus den besten Sternen je Zimmer berechnet. Dafür wird nichts
 zusätzlich gespeichert. Die Lehrkraft-Ansicht zeigt die Anzahl je Kind.
 Mit jedem neuen Haus kommen 2 Abzeichen plus die aus seiner `abzeichen`-Liste dazu.

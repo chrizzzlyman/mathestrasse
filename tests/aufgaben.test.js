@@ -54,6 +54,15 @@ const halbArt = (t, wie = 'egal') => {
   if (typeof t.mit === 'boolean') assert.strictEqual(t.mit, mit, `mit/ohne falsch markiert: ${t.a} - ${t.b}`);
   if (wie !== 'egal') assert.strictEqual(mit, wie, `falsche Art: ${t.a} - ${t.b}`);
 };
+// leichte Aufgabe: nur ein Einer-, Zehner- oder Hunderter-Schritt, nie ein Übergang
+const einfach = (a, b) => {
+  dreistellig(a);
+  const x = L.stellen(a);
+  if (b < 10) assert(b >= 1 && b < x.e, `Einer reichen nicht: ${a} - ${b}`);
+  else if (b < 100) assert(b % 10 === 0 && b / 10 < x.z, `Zehner reichen nicht: ${a} - ${b}`);
+  else assert(b % 100 === 0 && b / 100 < x.h, `Hunderter reichen nicht: ${a} - ${b}`);
+  dreistellig(a - b);
+};
 const einTeil = (b) => assert((b >= 100 && b % 100 === 0) || (b >= 10 && b < 100 && b % 10 === 0), 'keine glatte Zahl: ' + b);
 
 const pruefe = {
@@ -288,6 +297,61 @@ const pruefe = {
       assert(f.e2 >= 1 && f.zehner % 10 === 0 && f.zehner - f.e2 === f.c && L.stellen(f.r2).z >= 1);
     } else assert.strictEqual(f.r2 - y.e, f.c);
   },
+  raetselwort(a) {
+    assert(a.wort.length >= 4 && a.wort.length <= 5, 'Wortlänge: ' + a.wort);
+    assert.strictEqual(a.zeilen.map((z) => z.buchstabe).join(''), a.wort);
+    a.zeilen.forEach((z) => einfach(z.a, z.b));
+    assert(fs.existsSync(path.join(wurzel, 'assets/bilder', a.bild + '.svg')), 'Bild fehlt: ' + a.bild);
+    assert(L.LOESUNGSWOERTER.some(([w, b]) => w === a.wort && b === a.bild));
+  },
+  kette(a) {
+    halbArt(a);
+    const k = L.kettenSchritte(a.a, a.b), mit = L.schrittFolge(a.a, a.b).mit;
+    assert.strictEqual(k.length, mit ? 4 : 3);
+    assert.strictEqual(k[0].von, a.a);
+    k.forEach((s, i) => {
+      assert(s.ab > 0 && s.bis === s.von - s.ab, 'Kettenglied rechnet falsch');
+      if (i) assert.strictEqual(s.von, k[i - 1].bis, 'Kette reißt ab');
+    });
+    assert.strictEqual(k[k.length - 1].bis, a.a - a.b);
+    assert.strictEqual(k.reduce((n, s) => n + s.ab, 0), a.b);
+    assert.strictEqual(new Set(k.map((s) => `${s.von}-${s.ab}`)).size, k.length, 'doppelte Karte');
+  },
+  route(a) {
+    halbArt(a);
+    const noetig = L.kettenSchritte(a.a, a.b).map((s) => s.ab);
+    // zwei gleiche Chips gibt es nur, wenn die Rechnung sie zweimal braucht (z. B. 971 − 652 mit 1 und 1)
+    const uebrig = a.chips.slice();
+    noetig.forEach((n) => { const i = uebrig.indexOf(n); assert(i >= 0, 'Chip fehlt: ' + n); uebrig.splice(i, 1); });
+    assert.strictEqual(new Set(uebrig).size, uebrig.length, 'doppelter Lockvogel-Chip');
+    uebrig.forEach((n) => assert(!noetig.includes(n), 'Lockvogel gleicht einem nötigen Chip: ' + n));
+    assert(a.chips.length >= noetig.length + 2 && a.chips.length <= noetig.length + 3, 'Zahl der Chips');
+    a.chips.forEach((n) => assert(Number.isInteger(n) && n >= 1 && n < 1000));
+    // jeder Weg zum Ziel ist rechnerisch richtig; es muss mindestens einen geben
+    const summen = new Set([0]);
+    a.chips.forEach((n) => [...summen].forEach((t) => summen.add(t + n)));
+    assert(summen.has(a.b), 'Route nicht lösbar');
+    if (a.mit) assert(!a.chips.includes(L.stellen(a.b).e), 'Einer-Chip würde die Zerlegung umgehen');
+  },
+  tresor(a) {
+    dreistellig(a.a); dreistellig(a.b);
+    assert.strictEqual(a.c, a.a - a.b);
+    const x = L.stellen(a.a), y = L.stellen(a.b), c = L.stellen(a.c);
+    ['h', 'z', 'e'].forEach((t) => assert(y[t] >= 1 && c[t] < x[t] && c[t] === x[t] - y[t], `Tresor ${a.a} - ${a.b}`));
+  },
+  geschichte(a) {
+    halbArt(a);
+    assert(['weg', 'mehr', 'fehlt'].includes(a.typ));
+    assert.strictEqual(a.optionen.length, 3);
+    const ok = a.optionen.filter((o) => o.ok);
+    assert.strictEqual(ok.length, 1);
+    assert(ok[0].op === '-' && ok[0].a === a.a && ok[0].b === a.b);
+    a.optionen.filter((o) => !o.ok).forEach((o) => assert(o.tipp && o.tipp.length > 10, 'Tipp fehlt'));
+    assert(new RegExp(`\\b${a.a}\\b`).test(a.text) && new RegExp(`\\b${a.b}\\b`).test(a.text), 'Zahlen fehlen im Text');
+    assert(new RegExp(`\\b${a.a - a.b}\\b`).test(a.antwort), 'Antwort nennt das Ergebnis nicht');
+    assert(!/[{}]/.test(a.text + a.antwort), 'Platzhalter nicht ersetzt');
+    assert(fs.existsSync(path.join(wurzel, 'assets/bilder', a.bild + '.svg')));
+  },
   legeluecke(a) {
     dreistellig(a.a);
     const x = L.stellen(a.a), y = L.stellen(a.b), c = L.stellen(a.a - a.b);
@@ -403,6 +467,25 @@ assert.deepStrictEqual(zw('platzhalter-legen').aufgaben(true).slice(0, 2).map((a
 // Mit oder ohne Zerlegung wird richtig erkannt
 assert(L.schrittFolge(246, 123).mit === false && L.schrittFolge(231, 122).mit === true);
 assert(stachelig(243, 8) && !stachelig(122, 2) && stachelig(734, 9));
+// Haus 12: die neuen Formate und die Verteilung auf die Etagen
+const etage = (id) => MH.haeuser.find((h) => h.nummer === 12).etagen.find((e) => e.raeume.some((r) => r.id === id)).name;
+assert.strictEqual(etage('zehner-frage'), '1. Stock', 'Ändert sich der Zehner? ist mittelschwer');
+assert.deepStrictEqual(['raetselwort', 'zerlegen', 'stachel'].map(etage), ['Erdgeschoss', 'Erdgeschoss', 'Erdgeschoss']);
+assert.deepStrictEqual(['kette', 'legen-ohne', 'ohne-oder-mit'].map(etage), ['1. Stock', '1. Stock', '1. Stock']);
+assert.deepStrictEqual(['route', 'tresor', 'geschichten'].map(etage), ['Dachgeschoss', 'Dachgeschoss', 'Dachgeschoss']);
+assert.strictEqual(MH.haeuser.find((h) => h.nummer === 12).etagen.flatMap((e) => e.raeume).length, 20);
+assert.deepStrictEqual(L.kettenSchritte(452, 235).map((s) => [s.von, s.ab, s.bis]), [[452, 200, 252], [252, 30, 222], [222, 2, 220], [220, 3, 217]]);
+assert.deepStrictEqual(L.kettenSchritte(456, 234).map((s) => s.stelle), ['H', 'Z', 'E']);
+// Zahlen statt Ziffern in den Hinweisen der Schritte
+assert.strictEqual(L.schrittHinweis(456, 30, 486).startsWith('Achtung, hier steht minus'), true);
+assert(/Rechne mit den Zehnern: 50 − 30\./.test(L.schrittHinweis(456, 30, 436)), L.schrittHinweis(456, 30, 436));
+assert(/Rechne mit den Hundertern: 400 − 200\./.test(L.schrittHinweis(456, 200, 356)), L.schrittHinweis(456, 200, 356));
+assert(/Rechne mit den Einern: 6 − 4\./.test(L.schrittHinweis(456, 4, 454)), L.schrittHinweis(456, 4, 454));
+assert(/nur die Zehner/.test(L.schrittHinweis(456, 30, 530)), L.schrittHinweis(456, 30, 530));
+assert(/nur die Einer/.test(L.schrittHinweis(456, 4, 400)), L.schrittHinweis(456, 4, 400));
+assert.strictEqual(L.einfachHinweis(456, 30, 486), L.schrittHinweis(456, 30, 486));
+assert.strictEqual(L.einfachHinweis(456, 4, 460), L.halbHinweis(456, 4, 460));
+for (let i = 0; i < 3000; i++) { const t = L.einfachAufgabe(); einfach(t.a, t.b); }
 // Hinweise bei Schritten
 assert(/Zerlege die 5: erst 2, dann 3/.test(L.rechenHinweis(452, '-', 235, 227)));
 assert(/Einer fehlen noch/.test(L.rechenHinweis(456, '-', 234, 226)));
@@ -444,7 +527,7 @@ assert(/Ende/.test(L.wortHinweis(243, 'zweihundertdreiundfünfzig')));
 // Abzeichen
 const abzeichen = (sterne) => MH.abzeichen.berechne(MH.haeuser, sterne);
 const leer = abzeichen(() => 0);
-assert.strictEqual(leer.length, 24);
+assert.strictEqual(leer.length, 25);
 assert.strictEqual(new Set(leer.map((a) => a.id)).size, leer.length, 'doppelte Abzeichen-Kennung');
 assert(leer.every((a) => !a.verdient && a.ist === 0 && a.soll > 0));
 assert(abzeichen(() => 3).every((a) => a.verdient), 'mit allen Sternen muss jedes Abzeichen erreichbar sein');
