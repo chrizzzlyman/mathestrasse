@@ -36,12 +36,14 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; background: #d9f1ff; }
 /* Große Bildschirme (PC, Whiteboard): Alles ist in rem gebaut und wächst mit der Schriftgröße der Seite mit.
-   Die Größe richtet sich nach der Fensterhöhe (so bleibt jede Übung ohne Scrollen sichtbar) und nach der Breite.
-   Unter 1280 Pixeln Breite (Tablet, Handy, kleine Laptops) bleibt alles bei 16 px, also unverändert.
-   Die Höhen-Bedingungen weiter unten sind für die mitgewachsene Größe um Seitenverhältnis-Bedingungen ergänzt:
-   Bei einem Fenster ab 1280 Breite wirkt die Seite danach wie ein Fenster mit etwa 760 Pixeln Höhe (bei 16 px Schrift). */
+   Ab einer Fensterhöhe von 820 Pixeln (das Tablet quer) wächst die Schrift um 1,5 Prozent pro 100 Pixel mehr Höhe,
+   also etwa 1,1-fach bei 960 Pixeln, 1,25-fach bei 1080 Pixeln und 1,45-fach bei 1300 Pixeln Höhe.
+   So wirkt die Seite nie niedriger als ein Tablet quer (etwa 820 Pixel) und jede Übung bleibt ohne Scrollen sichtbar.
+   Die Breite begrenzt die Größe zusätzlich. Unter 1280 Pixeln Breite (Tablet, Handy, kleine Laptops) bleibt alles
+   bei 16 px, also unverändert. Die Regeln für flache Fenster (max-height: 860px) gelten bei der vergrößerten Seite
+   über eine Bedingung zum Seitenverhältnis mit. */
 @media (min-width: 1280px) {
-  html { font-size: clamp(16px, min(100vh / 47.5, 100vw / 62.5), 32px); }
+  html { font-size: clamp(16px, min(16px + (100vh - 820px) * .015, 100vw / 62.5), 28px); }
 }
 body {
   margin: 0;
@@ -674,8 +676,12 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 2.875rem; --st
 @media (max-height: 860px) and (min-width: 700px), (min-width: 1280px) and (min-aspect-ratio: 117/100) {
   .gruss { padding-top: .75rem; }
 }
+/* Große Bildschirme (die Seite ist hier vergrößert): Die Häuser auf der Straße etwas schmaler, damit die Straße ohne Scrollen passt */
+@media (min-width: 1280px) and (min-height: 821px) and (min-aspect-ratio: 117/100) {
+  .grundstueck { flex-basis: clamp(15.625rem, 29vw, min(21.5rem, 52vh)); }
+}
 /* Flache Bildschirme (Tablet quer): Straße ohne Scrollen */
-@media (max-height: 780px) and (min-width: 700px), (min-width: 1280px) and (min-aspect-ratio: 129/100) {
+@media (max-height: 780px) and (min-width: 700px) {
   .gruss { padding-top: .6rem; }
   .gruss .tierbild { --g: 3.75rem; }
   .gruss h1 { font-size: 1.8rem; }
@@ -686,11 +692,6 @@ button.teilstueck.geist { position: fixed; z-index: 50; --platte: 2.875rem; --st
   .grundstueck { flex-basis: min(29vw, 38vh); padding-bottom: .5rem; }
   .grundstueck.leer { padding-bottom: 6.9rem; }
   .namensschild { min-height: 6.4rem; }
-}
-/* Große Bildschirme (die Seite ist hier vergrößert): Die Waage mit dem Material ist sonst zu hoch für das Fenster */
-@media (min-width: 1280px) and (min-height: 761px) and (min-aspect-ratio: 129/100) {
-  .waage { max-width: 34rem; }
-  .uebung { padding-bottom: .5rem; }
 }
 /* Tablet quer: Aufgabe und Eingabe sollen ohne Scrollen auf den Bildschirm passen */
 @media (max-height: 860px) and (min-width: 700px), (min-width: 1280px) and (min-aspect-ratio: 117/100) {
@@ -985,7 +986,7 @@ button.teilstueck.bruchreif { box-shadow: 0 0 0 0.25rem rgba(255, 197, 49, .75),
 .art-kette .vorrat .kettenkarte { width: auto; min-width: 0; padding-inline: .6em; }
 .schrittnr.neutral { background: var(--schild); }
 
-@media (max-height: 800px) and (min-width: 481px), (min-width: 1280px) and (min-aspect-ratio: 5/4) { .platz.kettenplatz { height: 3.375rem; } .kette { gap: .35rem; } }
+@media (max-height: 800px) and (min-width: 481px) { .platz.kettenplatz { height: 3.375rem; } .kette { gap: .35rem; } }
 
 /* Raketenroute: Planeten als Zwischenstopps, die Rakete springt in Bögen */
 .routenbahn { --pl: 2.8rem; --name: 1.3rem; --kopf: 6.2rem; width: min(100%, 38.75rem); padding: 0 calc(var(--pl) * .75); }

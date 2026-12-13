@@ -48,11 +48,14 @@ Alle weiteren Werte stehen oben in `css/stil.css`.
 ## Größen: alles in rem
 
 Längen im CSS stehen in `rem`, nicht in `px` (Ausnahme: Bedingungen in `@media`, sie beziehen sich auf das Fenster).
-Auf Bildschirmen ab 1280 Pixeln Breite (PC, Whiteboard) wächst die Schrift der Seite von 16 px bis höchstens 32 px
-mit, und damit alles andere. Die Größe richtet sich nach der Fensterhöhe, so bleibt jede Übung ohne Scrollen sichtbar:
-Die Seite wirkt dann wie ein Fenster mit etwa 760 Pixeln Höhe. Deshalb gelten die Regeln für flache Fenster
-(`max-height: 860px` und `780px`) auch dort, über eine Bedingung zum Seitenverhältnis (`min-aspect-ratio`).
-Unter 1280 Pixeln Breite (Tablet, Handy) und bei kleinen Laptop-Fenstern bleibt alles wie vorher bei 16 px.
+Auf Bildschirmen ab 1280 Pixeln Breite (PC, Whiteboard) wächst die Schrift der Seite sanft mit der Fensterhöhe,
+und damit alles andere: Bis 820 Pixel Höhe bleibt es bei 16 px, danach kommen je 100 Pixel mehr Höhe 1,5 % dazu
+(Faktor ca. 1,13 bei 960 px, 1,24 bei 1080 px, 1,45 bei 1300 px; höchstens 28 px). Die Zahl `.015` in der Regel
+`html { font-size: clamp(...) }` in `css/stil.css` stellt die Stärke ein (kleiner = weniger Vergrößerung).
+Die Seite wirkt dadurch immer wie ein Fenster mit mindestens 820 Pixeln Höhe, jede Übung bleibt ohne Scrollen sichtbar.
+Deshalb gelten die Regeln für flache Fenster (`max-height: 860px`) auch dort, über eine Bedingung zum
+Seitenverhältnis (`min-aspect-ratio`); die Häuser auf der Straße sind dort etwas schmaler.
+Unter 1280 Pixeln Breite (Tablet, Handy) und bei Fenstern bis 820 Pixel Höhe bleibt alles wie vorher bei 16 px.
 Neue Größen also in `rem` angeben (`px / 16`). Im JavaScript Pixelwerte nicht festschreiben, `MH.skala()` gibt den Faktor an.
 
 ## Keine Emojis und Symbol-Schriftzeichen
