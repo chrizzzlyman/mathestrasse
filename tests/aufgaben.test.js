@@ -37,15 +37,22 @@ const ohneBuendeln = (a, op, b) => {
 };
 /* Haus 12: halbschriftlich, nie ein Hunderterübergang */
 const stachelig = (a, b) => b < 10 && a % 10 < b;
+// Subtrahend mit drei Ziffern (HZE − HZE) oder zwei Ziffern (HZE − ZE), nie mit einer Null darin
+const halbSubtrahend = (b) => {
+  assert(Number.isInteger(b) && b >= 11 && b <= 999, `kein zwei- oder dreistelliger Subtrahend: ${b}`);
+  const y = L.stellen(b);
+  assert(y.z >= 1 && y.e >= 1 && (b < 100 ? y.h === 0 : y.h >= 1), `Null im Subtrahenden ${b}`);
+};
 const ohneZerlegung = (a, b) => {
-  dreistellig(a); dreistellig(b);
+  dreistellig(a); halbSubtrahend(b);
   const x = L.stellen(a), y = L.stellen(b);
-  ['h', 'z', 'e'].forEach((s) => { assert(y[s] >= 1 && x[s] > y[s], `ohne Zerlegung geht nicht: ${a} - ${b}`); });
+  ['h', 'z', 'e'].forEach((s) => { assert((s === 'h' && b < 100) || (y[s] >= 1 && x[s] > y[s]), `ohne Zerlegung geht nicht: ${a} - ${b}`); });
+  assert(x.h >= y.h);
 };
 const mitZerlegung = (a, b) => {
-  dreistellig(a); dreistellig(b);
+  dreistellig(a); halbSubtrahend(b);
   const x = L.stellen(a), y = L.stellen(b);
-  assert(y.h >= 1 && x.h > y.h && y.z >= 1 && x.z > y.z && y.e > x.e && x.e >= 1, `mit Zerlegung passt nicht: ${a} - ${b}`);
+  assert((b < 100 || x.h > y.h) && y.z >= 1 && x.z > y.z && y.e > x.e && x.e >= 1, `mit Zerlegung passt nicht: ${a} - ${b}`);
   assert(L.schrittFolge(a, b).mit);
 };
 const halbArt = (t, wie = 'egal') => {
@@ -346,7 +353,8 @@ const pruefe = {
   kette(a) {
     halbArt(a);
     const k = L.kettenSchritte(a.a, a.b), mit = L.schrittFolge(a.a, a.b).mit;
-    assert.strictEqual(k.length, mit ? 4 : 3);
+    // HZE − ZE hat keinen Hunderter-Schritt: eine Karte weniger
+    assert.strictEqual(k.length, (mit ? 4 : 3) - (a.b < 100 ? 1 : 0));
     assert.strictEqual(k[0].von, a.a);
     k.forEach((s, i) => {
       assert(s.ab > 0 && s.bis === s.von - s.ab, 'Kettenglied rechnet falsch');
@@ -373,10 +381,10 @@ const pruefe = {
     if (a.mit) assert(!a.chips.includes(L.stellen(a.b).e), 'Einer-Chip würde die Zerlegung umgehen');
   },
   tresor(a) {
-    dreistellig(a.a); dreistellig(a.b);
+    dreistellig(a.a); halbSubtrahend(a.b);
     assert.strictEqual(a.c, a.a - a.b);
     const x = L.stellen(a.a), y = L.stellen(a.b), c = L.stellen(a.c);
-    ['h', 'z', 'e'].forEach((t) => assert(y[t] >= 1 && c[t] < x[t] && c[t] === x[t] - y[t], `Tresor ${a.a} - ${a.b}`));
+    ['h', 'z', 'e'].forEach((t) => assert((t === 'h' && a.b < 100 ? c.h === x.h : y[t] >= 1 && c[t] < x[t]) && c[t] === x[t] - y[t], `Tresor ${a.a} - ${a.b}`));
   },
   geschichte(a) {
     halbArt(a);
@@ -404,9 +412,9 @@ const pruefe = {
     assert(fs.existsSync(path.join(wurzel, 'assets/bilder', a.bild + '.svg')));
   },
   legeluecke(a) {
-    dreistellig(a.a);
+    dreistellig(a.a); halbSubtrahend(a.b);
     const x = L.stellen(a.a), y = L.stellen(a.b), c = L.stellen(a.a - a.b);
-    ['h', 'z', 'e'].forEach((s) => assert(y[s] >= 1 && x[s] >= y[s] && c[s] === x[s] - y[s], `Platzhalter ${a.a} - ${a.b}`));
+    ['h', 'z', 'e'].forEach((s) => assert((s === 'h' && a.b < 100 ? true : y[s] >= 1) && x[s] >= y[s] && c[s] === x[s] - y[s], `Platzhalter ${a.a} - ${a.b}`));
     assert(a.a - a.b >= 10);
   },
 };
@@ -506,15 +514,19 @@ assert.deepStrictEqual(zw('zwerg-riese').aufgaben(true).map((a) => a.zeilen.map(
 assert.deepStrictEqual(zw('zwerg-riese').aufgaben(true).map((a) => a.zeilen[0].b), [4, 5, 7, 0, 3]);
 assert.deepStrictEqual(paare('zerlegen', 3), [[243, 8], [491, 3], [812, 5]]);
 assert.deepStrictEqual(zw('stachel').aufgaben(true).map((a) => [a.a, a.bs]), [[122, [1, 2, 3]], [216, [7, 8, 5]], [346, [5, 7, 6]], [734, [3, 9, 7]]]);
-assert.deepStrictEqual(paare('legen-ohne', 2), [[246, 123], [364, 252]]);
-assert.deepStrictEqual(paare('schritte-ohne', 4), [[456, 234], [835, 312], [675, 454], [999, 876]]);
-assert.deepStrictEqual(paare('schritt-ballons', 4), [[326, 113], [473, 242], [785, 364], [888, 765]]);
-assert.deepStrictEqual(paare('legen-mit', 2), [[231, 122], [452, 235]]);
-assert.deepStrictEqual(paare('schritte-mit', 4), [[232, 123], [453, 235], [871, 349], [835, 517]]);
-assert.deepStrictEqual(paare('mit-ballons', 4), [[485, 326], [622, 514], [837, 429], [748, 539]]);
-assert.deepStrictEqual(zw('platzhalter').aufgaben(true).slice(0, 3).flatMap((a) => a.zeilen.map((z) => [z.a, z.a - z.b])),
-  [[342, 131], [234, 122], [537, 222], [657, 315], [295, 102], [748, 324], [592, 201], [932, 621], [944, 31], [699, 466], [892, 60]]);
-assert.deepStrictEqual(zw('platzhalter-legen').aufgaben(true).slice(0, 2).map((a) => [a.a, a.a - a.b]), [[342, 131], [748, 324]]);
+// Beim ersten Besuch stehen die Booklet-Aufgaben mit dreistelligem Subtrahenden hinter den neuen mit zweistelligem (HZE − ZE)
+const paareAb = (id, von, bis) => zw(id).aufgaben(true).slice(von, bis).map((a) => [a.a, a.b]);
+assert.deepStrictEqual(paareAb('legen-ohne', 3, 4), [[246, 123]]);
+assert.deepStrictEqual(paareAb('schritte-ohne', 3, 4), [[835, 312]]);
+assert.deepStrictEqual(paareAb('schritt-ballons', 5, 7), [[326, 113], [785, 364]]);
+assert.deepStrictEqual(paareAb('legen-mit', 1, 3), [[231, 122], [452, 235]]);
+assert.deepStrictEqual(paareAb('schritte-mit', 1, 4), [[453, 235], [871, 349], [835, 517]]);
+assert.deepStrictEqual(paareAb('mit-ballons', 2, 6), [[485, 326], [622, 514], [837, 429], [748, 539]]);
+assert.deepStrictEqual(zw('platzhalter').aufgaben(true).slice(0, 2).flatMap((a) => a.zeilen.map((z) => [z.a, z.a - z.b])),
+  [[342, 131], [234, 122], [537, 222], [657, 315], [944, 31], [699, 466], [892, 60]]);
+assert.deepStrictEqual(zw('platzhalter-legen').aufgaben(true).slice(1, 3).map((a) => [a.a, a.a - a.b]), [[342, 131], [748, 324]]);
+assert.deepStrictEqual(zw('kette').aufgaben(true).slice(3).map((a) => [a.a, a.b]), [[452, 235]]);
+assert.deepStrictEqual(zw('tresor').aufgaben(true).slice(1).map((a) => [a.a, a.c]), [[342, 131], [748, 324], [932, 621]]);
 // Mit oder ohne Zerlegung wird richtig erkannt
 assert(L.schrittFolge(246, 123).mit === false && L.schrittFolge(231, 122).mit === true);
 assert(stachelig(243, 8) && !stachelig(122, 2) && stachelig(734, 9));
@@ -550,6 +562,47 @@ assert(/Zerlege die 5: erst 2, dann 3/.test(L.rechenHinweis(452, '-', 235, 227))
 assert(/Einer fehlen noch/.test(L.rechenHinweis(456, '-', 234, 226)));
 assert(/Nur die Einer ändern sich/.test(L.rechenHinweis(537, '-', 4, 500)));
 assert(/Schau auf die Zehner: 3 − \? = 2/.test(L.zeilenHinweis({ a: 234, op: '-', b: 112, luecke: 'b' }, 122)));
+
+// Haus 12: Subtrahend mit zwei Ziffern (HZE − ZE), die Hunderter bleiben unberührt
+assert.deepStrictEqual(L.kettenSchritte(547, 32).map((s) => [s.von, s.ab, s.bis, s.stelle]), [[547, 30, 517, 'Z'], [517, 2, 515, 'E']]);
+assert.deepStrictEqual(L.kettenSchritte(556, 38).map((s) => [s.von, s.ab, s.bis]), [[556, 30, 526], [526, 6, 520], [520, 2, 518]]);
+assert.deepStrictEqual(L.schrittFolge(556, 38), { mit: true, r1: 556, r2: 526, e1: 6, e2: 2, zehner: 520, c: 518 });
+assert(/Zehner fehlen noch\. Rechne zuerst die Zehner/.test(L.halbHinweis(547, 32, 545)), L.halbHinweis(547, 32, 545));
+assert(/Einer fehlen noch/.test(L.halbHinweis(547, 32, 517)));
+assert(/3 steht bei den Zehnern und ist 30 wert\. Rechne 547 − 30/.test(L.halbHinweis(547, 32, 542)), L.halbHinweis(547, 32, 542));
+assert(/32 hat 3 Zehner und 2 Einer/.test(L.halbHinweis(547, 32, 524)), L.halbHinweis(547, 32, 524));
+assert(/in zwei Schritten: erst die Zehner, dann die Einer/.test(L.halbHinweis(547, 32, 999)));
+assert(/in drei Schritten/.test(L.halbHinweis(547, 232, 999)));
+assert(!/Hunderter/.test(L.halbHinweis(547, 32, 999)));
+assert.strictEqual(L.zweistellige(7, 5).filter(Boolean).length, 5);
+for (let i = 0; i < 4000; i++) {
+  const mit = i % 2 === 0, t = L.halbAufgabe(mit, true);
+  assert(t.b >= 11 && t.b <= 99 && t.a - t.b >= 100, `ZE-Aufgabe ${t.a} - ${t.b}`);
+  halbArt(t, mit);
+  const p = L.platzAufgabe(true);
+  assert(p.b >= 11 && p.b <= 99 && L.stellen(p.a).h === L.stellen(p.a - p.b).h, `Platzhalter ZE ${p.a} - ${p.b}`);
+  halbSubtrahend(p.b);
+}
+// Der Subtrahend jeder Aufgabe (für die Verteilung auf die Etagen)
+const subtrahenden = (a) => [].concat(a.bs || [], a.zeilen ? a.zeilen.map((z) => z.b) : [], typeof a.b === 'number' ? [a.b] : []);
+{
+  const haus12 = MH.haeuser.find((h) => h.nummer === 12);
+  const zaehle = (etage, erst) => {
+    let ze = 0, hze = 0;
+    etage.raeume.forEach((r) => r.aufgaben(erst).forEach((a) => subtrahenden(a).forEach((b) => {
+      if (b >= 100) hze++; else if (b >= 10) ze++;
+    })));
+    return [ze, hze];
+  };
+  for (let lauf = 0; lauf < 300; lauf++) {
+    // Erdgeschoss: nur Einer-Subtrahenden
+    haus12.etagen[0].raeume.forEach((r) => r.aufgaben(lauf === 0).forEach((a) => subtrahenden(a).forEach((b) => assert(b < 10, `Erdgeschoss mit Subtrahend ${b}`))));
+    // 1. Stock: etwa 70 % HZE − ZE, Dachgeschoss: etwa 25 %
+    const [z1, h1] = zaehle(haus12.etagen[1], lauf === 0), [z2, h2] = zaehle(haus12.etagen[2], lauf === 0);
+    assert.deepStrictEqual([z1, h1], [28, 10], `1. Stock: ${z1} HZE−ZE, ${h1} HZE−HZE`);
+    assert.deepStrictEqual([z2, h2], lauf === 0 ? [12, 35] : [12, 36], `Dachgeschoss: ${z2} HZE−ZE, ${h2} HZE−HZE`);
+  }
+}
 
 // Hinweise nennen die richtige Verwechslung
 assert(/nur die Zehner/.test(L.rechenHinweis(345, '+', 20, 545)));

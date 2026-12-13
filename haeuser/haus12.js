@@ -1,7 +1,9 @@
 /* Mathehaus 12 (blau mit rotem Dach): Ich subtrahiere halbschriftlich mit leichten Zahlen bis 1000.
  * Beim ersten Besuch eines Zimmers kommen die Aufgaben aus dem Booklet (erst === true),
  * bei jeder Wiederholung werden neue Zahlen gewürfelt. Es gibt nie einen Hunderterübergang.
- * Wie im Booklet wird es von Zwerg und Riese über das Zerlegen und die Schritte bis zu den Platzhaltern schwieriger. */
+ * Wie im Booklet wird es von Zwerg und Riese über das Zerlegen und die Schritte bis zu den Platzhaltern schwieriger.
+ * Der Subtrahend hat in den Schritt-Zimmern zwei Ziffern (HZE − ZE, leichter) oder drei (HZE − HZE):
+ * im 1. Stock überwiegt HZE − ZE (etwa 70 %), im Dachgeschoss HZE − HZE (etwa 75 %). Das Erdgeschoss übt Einer-Subtrahenden. */
 (function (global) {
   'use strict';
   const MH = global.MH;
@@ -9,6 +11,12 @@
 
   const wiederhole = (n, f) => Array.from({ length: n }, (_, i) => f(i));
   const imHeft = (liste, zufall, anzahl) => liste.concat(wiederhole(anzahl - liste.length, zufall));
+  // Ein Zimmer mit n Aufgaben, davon zw mit zweistelligem Subtrahenden (HZE − ZE); die leichteren stehen vorn.
+  // Beim ersten Besuch stehen für die Aufgaben mit dreistelligem Subtrahenden (HZE − HZE) die Booklet-Aufgaben (heft).
+  const gemischt = (n, zw, neu, heft = []) => [
+    ...wiederhole(zw, () => neu(true)),
+    ...imHeft(heft.slice(0, n - zw), () => neu(false), n - zw),
+  ];
 
   // Zwerg, Riese und noch ein Riese mit denselben Einern: [7, 37, 537] − 4
   const zwerge = (zahlen, b) => ({ art: 'zwergriese', zeilen: zahlen.map((a) => ({ a, b })), frage: 'Z' });
@@ -98,30 +106,32 @@
           },
           {
             id: 'legen-ohne', bild: 'Z', titel: 'Lege in Schritten', auftrag: 'Lege und rechne in der Schrittfolge!',
-            aufgaben: (erst) => imHeft(erst ? ['246-123', '364-252'].map(schritte(true)) : [], () => L.schritte(false, true), 4),
+            aufgaben: (erst) => gemischt(4, 3, (zw) => L.schritte(false, true, zw), erst ? ['246-123'].map(schritte(true)) : []),
           },
           {
             id: 'schritte-ohne', bild: 'ladder', titel: 'Schritt für Schritt', auftrag: 'Rechne in Schritten ohne Zerlegung!',
-            aufgaben: (erst) => imHeft(erst ? ['456-234', '835-312', '675-454', '999-876'].map(schritte(false)) : [], () => L.schritte(false, false), 4),
+            aufgaben: (erst) => gemischt(4, 3, (zw) => L.schritte(false, false, zw), erst ? ['835-312'].map(schritte(false)) : []),
           },
           {
             // Kennung bleibt „schritt-ballons“, damit der Fortschritt der Kinder erhalten bleibt; gespielt wird mit Rennautos
             id: 'schritt-ballons', bild: 'racing-car', titel: 'Rennauto', auftrag: 'Lass das richtige Auto losfahren!',
-            aufgaben: (erst) => imHeft(erst ? ['326-113', '473-242', '785-364', '888-765'].map(rennen) : [], () => L.rennautoSchritte(false), 7),
+            aufgaben: (erst) => gemischt(7, 5, (zw) => L.rennautoSchritte(false, zw), erst ? ['326-113', '785-364'].map(rennen) : []),
           },
           {
             id: 'schritt-fehler', bild: 'detective', titel: 'Friedas Schritte', auftrag: 'Welche Rechnungen von Frieda sind falsch?',
-            aufgaben: () => wiederhole(3, () => L.friedaHalb(false)),
+            // zwölf Rechnungen, davon neun mit zweistelligem Subtrahenden
+            aufgaben: () => [4, 3, 2].map((zw) => L.friedaHalb(false, zw)),
           },
           {
             id: 'ohne-oder-mit', bild: 'balance-scale', titel: 'Mit oder ohne?', auftrag: 'Brauchst du eine Zerlegung?',
-            aufgaben: () => L.misch([true, true, true, false, false, false, L.eins([true, false])]).map((m) => L.zerlegungswahl(m)),
+            aufgaben: () => {
+              const zw = L.zweistellige(7, 5);
+              return L.misch([true, true, true, false, false, false, L.eins([true, false])]).map((m, i) => L.zerlegungswahl(m, zw[i]));
+            },
           },
           {
             id: 'kette', bild: 'link', titel: 'Rechenkette', auftrag: 'Ordne die Rechenschritte!',
-            aufgaben: (erst) => (erst
-              ? [...['456-234', '835-312'].map(kette(false)), ...['452-235'].map(kette(true)), L.kette(true)]
-              : [L.kette(false), L.kette(false), L.kette(true), L.kette(true)]),
+            aufgaben: (erst) => [L.kette(false, true), L.kette(false, true), L.kette(true, true), erst ? kette(true)('452-235') : L.kette(true, false)],
           },
         ],
       },
@@ -130,44 +140,44 @@
         raeume: [
           {
             id: 'legen-mit', bild: 'package', titel: 'Lege mit Zerlegung', auftrag: 'Lege und rechne mit Zerlegung!',
-            aufgaben: (erst) => imHeft(erst ? ['231-122', '452-235'].map(schritte(true)) : [], () => L.schritte(true, true), 4),
+            aufgaben: (erst) => gemischt(4, 1, (zw) => L.schritte(true, true, zw), erst ? ['231-122', '452-235'].map(schritte(true)) : []),
           },
           {
             id: 'schritte-mit', bild: 'rocket', titel: 'Schritte mit Zerlegung', auftrag: 'Rechne in Schritten mit Zerlegung!',
-            aufgaben: (erst) => imHeft(erst ? ['232-123', '453-235', '871-349', '835-517'].map(schritte(false)) : [], () => L.schritte(true, false), 4),
+            aufgaben: (erst) => gemischt(4, 1, (zw) => L.schritte(true, false, zw), erst ? ['453-235', '871-349', '835-517'].map(schritte(false)) : []),
           },
           {
             // Kennung bleibt „mit-ballons“, damit der Fortschritt der Kinder erhalten bleibt; gespielt wird Bogenschießen
             id: 'mit-ballons', bild: 'bow-and-arrow', titel: 'Bogenschießen', auftrag: 'Schieße auf das richtige Ergebnis!',
-            aufgaben: (erst) => imHeft(erst ? ['485-326', '622-514', '837-429', '748-539'].map(bogen) : [], () => L.bogenSchritte(true), 7),
+            aufgaben: (erst) => gemischt(7, 2, (zw) => L.bogenSchritte(true, zw), erst ? ['485-326', '622-514', '837-429', '748-539'].map(bogen) : []),
           },
           {
             id: 'platzhalter', bild: 'puzzle-piece', titel: 'Platzhalter', auftrag: 'Welche Zahl wird abgezogen?',
             aufgaben: (erst) => (erst
               ? [
                 paeckchen([342, 131], [234, 122], [537, 222], [657, 315]),
-                paeckchen([295, 102], [748, 324], [592, 201], [932, 621]),
                 paeckchen([944, 31], [699, 466], [892, 60]),
-                L.platzPaeckchen(4),
+                L.platzPaeckchen(4, 2),
+                L.platzPaeckchen(4, 2),
               ]
-              : wiederhole(4, () => L.platzPaeckchen(4))),
+              : wiederhole(4, () => L.platzPaeckchen(4, 1))),
           },
           {
             id: 'platzhalter-legen', bild: 'magnifying-glass-tilted-left', titel: 'Platzhalter legen', auftrag: 'Wie musst du abziehen? Lege mit Material!',
-            aufgaben: (erst) => imHeft(erst
-              ? [{ art: 'legeluecke', a: 342, b: 211 }, { art: 'legeluecke', a: 748, b: 424 }] : [], () => L.legeLuecke(), 4),
+            aufgaben: (erst) => gemischt(4, 1, (zw) => L.legeLuecke(zw),
+              erst ? [{ art: 'legeluecke', a: 342, b: 211 }, { art: 'legeluecke', a: 748, b: 424 }] : []),
           },
           {
             id: 'route', bild: 'round-pushpin', titel: 'Raketenroute', auftrag: 'Baue die Route zum Ziel!',
-            aufgaben: () => [L.route(false), L.route(false), L.route(true), L.route(true), L.route(true)],
+            aufgaben: () => [L.route(false, true), L.route(false, false), L.route(true, false), L.route(true, false), L.route(true, false)],
           },
           {
             id: 'tresor', bild: 'old-key', titel: 'Tresor knacken', auftrag: 'Knacke den Tresor!',
-            aufgaben: (erst) => imHeft(erst ? [tresor(342, 131), tresor(748, 324), tresor(932, 621), tresor(699, 466)] : [], () => L.tresor(), 4),
+            aufgaben: (erst) => gemischt(4, 1, (zw) => L.tresor(zw), erst ? [tresor(342, 131), tresor(748, 324), tresor(932, 621)] : []),
           },
           {
             id: 'geschichten', bild: 'thinking-face', titel: 'Rechengeschichten', auftrag: 'Löse die Rechengeschichte!',
-            aufgaben: () => [L.geschichte(false), L.geschichte(false), L.geschichte(true), L.geschichte(true)],
+            aufgaben: () => [L.geschichte(false, true), L.geschichte(false, false), L.geschichte(true, false), L.geschichte(true, false)],
           },
         ],
       },

@@ -246,7 +246,8 @@
     const urteil = ['h', 'z', 'e'].map((s) => el('span', { class: `zu ${s}`, 'data-stelle': s }));
     const blatt = el('div', { class: 'ziffernblatt', role: 'group', 'aria-label': `${a.a} ${MINUS} ${a.b}` },
       el('span'), ...['H', 'Z', 'E'].map((s) => el('b', { class: 'zkopf ' + s.toLowerCase() }, s)),
-      ...reihe('', x), ...reihe(MINUS, y), el('span'), ...urteil);
+      // bei HZE − ZE bleibt das Feld der Hunderter beim Subtrahenden leer
+      ...reihe('', x), ...reihe(MINUS, { ...y, h: y.h || '' }), el('span'), ...urteil);
     const zweiter = el('div', { class: 'zweiter-schritt' },
       el('p', { class: 'frage' }, 'Brauchst du eine Zerlegung?'),
       wahl([{ text: 'Nein, ohne Zerlegung', ok: !mit }, { text: 'Ja, mit Zerlegung', ok: mit }], (o) => {
@@ -415,10 +416,13 @@
   }
 
   /* ---------- Rechnen in Schritten, mit Material oder nur mit Zahlen ---------- */
+  const SCHRITTFOLGE = 'Erst die Hunderter, dann die Zehner, dann die Einer.';
+  const SCHRITTFOLGE_ZE = 'Erst die Zehner, dann die Einer.';
   U.schritte = (feld, a, api) => {
     const f = L.schrittFolge(a.a, a.b);
     const x = L.stellen(a.a), y = L.stellen(a.b);
     const { mit } = f;
+    const ohneH = y.h === 0;   // HZE − ZE: Die Hunderter bleiben, es gibt keine Hunderter-Zeile
 
     // Zeilen je Abschnitt
     const hRow = { typ: 'rechne', nr: 'h', stelle: 'H', a: a.a, b: y.h * 100, c: f.r1 };
@@ -430,7 +434,7 @@
         { typ: 'rechne', nr: 'e', stelle: 'E', teil: 2, a: f.zehner, b: f.e2, c: f.c, ueber: true },
       ]
       : [{ typ: 'rechne', nr: 'e', stelle: 'E', a: f.r2, b: y.e, c: f.c }];
-    const alle = [hRow, zRow, ...eRows];
+    const alle = [...(ohneH ? [] : [hRow]), zRow, ...eRows];
     // Nur echte Rechenschritte werden nummeriert (1, 2, 3 und mit Zerlegung 4). Das Zerlegen ist ein Zwischenschritt ohne Nummer.
     alle.filter((r) => r.typ === 'rechne').forEach((r, i) => { r.num = i + 1; });
 
@@ -474,7 +478,7 @@
       kopf.markiere(null);
       api.richtig(mit
         ? `${a.a} ${MINUS} ${a.b} = ${f.c}. Bei den Einern hast du die ${y.e} zerlegt: ${f.e1} und ${f.e2}.`
-        : `${a.a} ${MINUS} ${a.b} = ${f.c}. Erst die Hunderter, dann die Zehner, dann die Einer.`);
+        : `${a.a} ${MINUS} ${a.b} = ${f.c}. ${ohneH ? SCHRITTFOLGE_ZE : SCHRITTFOLGE}`);
     };
 
     /* nur Zahlen: ein Rechenpult, die Zeilen erscheinen nacheinander */
@@ -524,7 +528,7 @@
     const eRowTeile = eRows.find((r) => r.typ === 'teile');
     const eReihen = eRows.filter((r) => r.typ === 'rechne');
     const stufen = [
-      { erlaubt: 'H', ziel: y.h, kopf: `Zieh ${menge('H', y.h)} in den Korb.`, rows: [hRow] },
+      ...(ohneH ? [] : [{ erlaubt: 'H', ziel: y.h, kopf: `Zieh ${menge('H', y.h)} in den Korb.`, rows: [hRow] }]),
       { erlaubt: 'Z', ziel: y.z, kopf: `Zieh ${menge('Z', y.z)} in den Korb.`, rows: [zRow] },
     ];
     if (mit) {
@@ -621,7 +625,7 @@
     return mit ? 'Rechne in Schritten mit Zerlegung!' : 'Rechne in Schritten ohne Zerlegung!';
   };
   MH.vorlesetexte.schritte = (a) => gesprochen(`${a.a} ${MINUS} ${a.b}.`)
-    + ' Erst die Hunderter, dann die Zehner, dann die Einer.';
+    + ` ${a.b < 100 ? SCHRITTFOLGE_ZE : SCHRITTFOLGE}`;
 
   /* ---------- Platzhalter mit Material: Wie viel wurde weggenommen? ---------- */
   U.legeluecke = (feld, a, api) => {

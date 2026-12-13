@@ -90,11 +90,11 @@ Vorhandene Aufgabenformate (`art`):
 | `mauer`, `ergebnisballons`, `friedafehler` | werden von `js/logik.js` erzeugt (ab Haus 12 auch halbschriftlich: `mit: true/false`) |
 | `zwergriese`, `zerlegen`, `stachel`, `vorhersage`, `zerlegungswahl`, `schritte`, `legeluecke` | Haus 12, werden von `js/logik.js` erzeugt (`L.zwergRiese`, `L.zerlegAufgabe`, `L.stachelGruppe`, `L.vorhersage`, `L.zerlegungswahl`, `L.schritte`, `L.legeLuecke`) |
 | `raetselwort` | Haus 12: `{ wort, bild, zeilen: [{ a, b, buchstabe }] }`, jede Rechnung schenkt einen Buchstaben (`L.loesungswort()`) |
-| `kette` | Haus 12: `a`, `b`, `mit`; die Rechenschritte (`L.kettenSchritte`) liegen als Karten in der richtigen Reihenfolge (`L.kette(mit)`) |
+| `kette` | Haus 12: `a`, `b`, `mit`; die Rechenschritte (`L.kettenSchritte`, bei HZE − ZE ohne Hunderter-Schritt) liegen als Karten in der richtigen Reihenfolge (`L.kette(mit, zweistellig)`) |
 | `rennauto` | Haus 12: `a`, `b`, `mit`, `optionen` (4 Startnummern, eine richtig); das Auto mit dem richtigen Ergebnis fährt los (`L.rennautoSchritte(mit)`). Das Zimmer `schritt-ballons` zeigt dieses Format, behält aber seine Kennung, damit der Fortschritt bleibt |
 | `bogenschiessen` | Haus 12: `a`, `b`, `mit`, `optionen` (5 Scheiben, eine richtig); der Pfeil fliegt zur gewählten Scheibe (`L.bogenSchritte(mit)`). Das Zimmer `mit-ballons` zeigt dieses Format und behält seine Kennung |
 | `route` | Haus 12: `a`, `b`, `mit`, `chips`; Sprünge auf dem Zahlenstrahl, jeder Chip nur einmal (`L.route(mit)`) |
-| `tresor` | Haus 12: `a`, `b`, `c`; Platzhalteraufgabe `a − ? = c` mit Zahlenschloss (`L.tresor()`) |
+| `tresor` | Haus 12: `a`, `b`, `c`; Platzhalteraufgabe `a − ? = c` mit Zahlenschloss (`L.tresor(zweistellig)`); bei einem zweistelligen Code hat das Schloss nur Räder für Z und E |
 | `geschichte` | Haus 12: `a`, `b`, `typ` (`weg`: Rest gesucht, passende Gleichung `a − b = ?`; `rest`: gesucht ist, wie viele weg sind, passende Gleichung `a − ? = b`; beide führen zu `a − b` für die Lücke), `text`, `antwort`, `optionen` (4 ganze Gleichungen als `{ text, ok, tipp }`); erst die Gleichung wählen, dann rechnen (`L.geschichte(mit)`) |
 
 Die Formate von `anzahlen` bis `stellenraetsel` (und `karten`) stehen in `js/uebungen-stellen.js`,
@@ -112,6 +112,19 @@ Mit jedem neuen Haus kommen 2 Abzeichen plus die aus seiner `abzeichen`-Liste da
 Die Formate sind auf Zahlen bis 999 ausgelegt. Die Rechenformate aus Haus 11 sind für Aufgaben
 ohne Zehner- und Hunderterübergang gebaut und geprüft. In Haus 12 gibt es dazu die Zerlegung des Subtrahenden
 (Zehnerübergang bei den Einern, nie bei den Hundertern), alles ebenfalls in `tests/aufgaben.test.js` geprüft.
+
+Der Subtrahend hat in den Schritt-Zimmern von Haus 12 zwei Ziffern (HZE − ZE, die Hunderter bleiben, es gibt keine
+Hunderter-Zeile) oder drei (HZE − HZE). Die Generatoren `L.halbAufgabe`, `L.schritte`, `L.zerlegungswahl`, `L.kette`,
+`L.route`, `L.geschichte`, `L.friedaHalb`, `L.ballonSchritte`, `L.rennautoSchritte`, `L.bogenSchritte`, `L.tresor`,
+`L.legeLuecke` und `L.platzAufgabe` nehmen dafür einen Parameter `zweistellig` (`L.platzPaeckchen(n, k)` und
+`L.friedaHalb(mit, k)`: k Zeilen davon zweistellig). In `haeuser/haus12.js` legt der Helfer `gemischt(n, zw, …)` fest,
+wie viele Aufgaben eines Zimmers zweistellig sind. Die Verteilung (vom Test fest geprüft):
+
+| Etage | Aufgaben mit Subtrahend ab 10 | davon HZE − ZE |
+| --- | --- | --- |
+| Erdgeschoss | keine, nur Einer-Subtrahenden (Zwerg und Riese, Zerlegen, Stachel, Lösungswort) | – |
+| 1. Stock | 38 | 28 (etwa 74 %) |
+| Dachgeschoss | 47 beim ersten Besuch, danach 48 | 12 (etwa 25 %) |
 
 Rechenprüfung: `node tests/aufgaben.test.js`
 

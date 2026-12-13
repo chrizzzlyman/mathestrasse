@@ -374,7 +374,8 @@
   /* ---------- Tresor: Drehe die Räder auf den Code, der in die Lücke gehört ---------- */
   U.tresor = (feld, a, api) => {
     const soll = L.stellen(a.b);
-    const raeder = ['H', 'Z', 'E'].map((s) => {
+    // Ist der Code zweistellig (HZE − ? = HZE mit gleichen Hunderten), gibt es nur Räder für Zehner und Einer
+    const raeder = (soll.h === 0 ? ['Z', 'E'] : ['H', 'Z', 'E']).map((s) => {
       const r = { s, wert: 0, fest: false };
       r.zahl = el('span', { class: 'radzahl', 'aria-live': 'polite' }, '0');
       const dreh = (d) => () => {
@@ -397,8 +398,7 @@
       el('img', { class: 'schatz', src: bildSrc('gem-stone'), alt: '' }), el('span', { class: 'funkel f1' }), el('span', { class: 'funkel f2' }), el('span', { class: 'funkel f3' }));
     const kasten = el('div', { class: 'tresorkasten' }, innen, tuer);
     const pruefe = pruefKnopf(() => {
-      const ziffern = ['h', 'z', 'e'];
-      const falsche = raeder.filter((r, i) => r.wert !== soll[ziffern[i]]);
+      const falsche = raeder.filter((r) => r.wert !== soll[r.s.toLowerCase()]);
       if (!falsche.length) {
         raeder.forEach((r) => { r.fest = true; r.knoten.classList.add('fest'); });
         kasten.classList.add('offen');
@@ -406,11 +406,11 @@
         api.richtig(`${a.a} ${MINUS} ${a.b} = ${a.c}. Der Tresor ist offen!`);
         return;
       }
-      raeder.forEach((r, i) => {
-        if (r.wert === soll[ziffern[i]]) { r.fest = true; r.knoten.classList.add('fest'); r.hoch.disabled = true; r.runter.disabled = true; }
+      raeder.forEach((r) => {
+        if (r.wert === soll[r.s.toLowerCase()]) { r.fest = true; r.knoten.classList.add('fest'); r.hoch.disabled = true; r.runter.disabled = true; }
       });
       falsche.forEach((r) => { r.zahl.classList.add('falsch'); wackeln(r.knoten); });
-      const getippt = L.zahl(raeder[0].wert, raeder[1].wert, raeder[2].wert);
+      const getippt = raeder.reduce((n, r) => n * 10 + r.wert, 0);
       api.falsch(L.zeilenHinweis({ a: a.a, op: '-', b: a.b, luecke: 'b' }, getippt));
     });
     feld.append(

@@ -630,14 +630,19 @@
   };
 
   // Subtrahend mit drei Ziffern; mit = true: bei den Einern reicht es nicht
-  L.halbAufgabe = (mit) => {
-    const [ah, bh] = groesserKleiner(), [az, bz] = groesserKleiner();
+  // zweistellig = true: Subtrahend mit zwei Ziffern (HZE − ZE), die Hunderter ändern sich nicht
+  L.halbAufgabe = (mit, zweistellig = false) => {
+    const [ah, bh] = zweistellig ? [L.ganz(1, 9), 0] : groesserKleiner(), [az, bz] = groesserKleiner();
     const be = mit ? L.ganz(2, 9) : L.ganz(1, 8);
     const ae = mit ? L.ganz(1, be - 1) : L.ganz(be + 1, 9);
     return { a: L.zahl(ah, az, ae), b: L.zahl(bh, bz, be), mit };
   };
 
-  // die einzelnen Schritte: erst Hunderter, dann Zehner, dann Einer (mit Zerlegung in zwei Sprüngen)
+  // n Wahrheitswerte, genau k davon wahr, gemischt: so viele Aufgaben bekommen einen zweistelligen Subtrahenden
+  L.zweistellige = (n, k) => L.misch(Array.from({ length: n }, (_, i) => i < k));
+
+  // die einzelnen Schritte: erst Hunderter, dann Zehner, dann Einer (mit Zerlegung in zwei Sprüngen).
+  // Bei HZE − ZE gibt es keinen Hunderter-Schritt (y.h = 0, r1 = a).
   L.schrittFolge = (a, b) => {
     const x = L.stellen(a), y = L.stellen(b);
     const r1 = a - y.h * 100, r2 = r1 - y.z * 10;
@@ -650,20 +655,25 @@
     };
   };
 
-  L.schritte = (mit, material) => Object.assign({ art: 'schritte', material }, L.halbAufgabe(mit));
+  L.schritte = (mit, material, zweistellig) => Object.assign({ art: 'schritte', material }, L.halbAufgabe(mit, zweistellig));
 
-  L.zerlegungswahl = (mit) => Object.assign({ art: 'zerlegungswahl' }, L.halbAufgabe(mit));
+  L.zerlegungswahl = (mit, zweistellig) => Object.assign({ art: 'zerlegungswahl' }, L.halbAufgabe(mit, zweistellig));
 
-  // Platzhalter: a − ? = c, alle Ziffern von c sind kleiner als die von a, also hat b nirgends eine Null
-  L.platzAufgabe = () => {
-    const x = [L.ganz(2, 9), L.ganz(1, 9), L.ganz(1, 9)];
-    const c = x.map((v, i) => (i === 0 && L.rng() < 0.15 ? 0 : L.ganz(0, v - 1)));
+  // Platzhalter: a − ? = c, alle Ziffern von c sind kleiner als die von a, also hat b nirgends eine Null.
+  // zweistellig: Die Hunderter bleiben gleich, gesucht ist eine Zahl aus Zehnern und Einern (HZE − ? = HZE).
+  L.platzAufgabe = (zweistellig = false) => {
+    const x = [zweistellig ? L.ganz(1, 9) : L.ganz(2, 9), L.ganz(1, 9), L.ganz(1, 9)];
+    const c = x.map((v, i) => (i === 0 ? (zweistellig ? v : L.rng() < 0.15 ? 0 : L.ganz(0, v - 1)) : L.ganz(0, v - 1)));
     const cc = L.zahl(...c);
     const a = L.zahl(...x);
-    return cc < 10 ? L.platzAufgabe() : { a, op: '-', b: a - cc, luecke: 'b' };
+    return cc < 10 ? L.platzAufgabe(zweistellig) : { a, op: '-', b: a - cc, luecke: 'b' };
   };
-  L.platzPaeckchen = (n = 4) => ({ art: 'paeckchen', zeilen: Array.from({ length: n }, () => L.platzAufgabe()) });
-  L.legeLuecke = () => { const t = L.platzAufgabe(); return { art: 'legeluecke', a: t.a, b: t.b }; };
+  // n Zeilen, davon die ersten (gemischt) mit zweistelligem Subtrahenden
+  L.platzPaeckchen = (n = 4, zweistellige = 0) => ({
+    art: 'paeckchen',
+    zeilen: L.misch(Array.from({ length: n }, (_, i) => L.platzAufgabe(i < zweistellige))),
+  });
+  L.legeLuecke = (zweistellig) => { const t = L.platzAufgabe(zweistellig); return { art: 'legeluecke', a: t.a, b: t.b }; };
 
   /* ---------- Weitere Formate zu Haus 12: Lösungswort, Kette, Route, Tresor, Geschichten ---------- */
 
@@ -704,15 +714,16 @@
   // Die Rechenschritte als Karten: 452 − 200 = 252, 252 − 30 = 222, … (mit Zerlegung zwei Einer-Schritte)
   L.kettenSchritte = (a, b) => {
     const f = L.schrittFolge(a, b), y = L.stellen(b);
-    const teile = f.mit ? [y.h * 100, y.z * 10, f.e1, f.e2] : [y.h * 100, y.z * 10, y.e];
+    // bei HZE − ZE gibt es keinen Hunderter-Schritt
+    const teile = (f.mit ? [y.h * 100, y.z * 10, f.e1, f.e2] : [y.h * 100, y.z * 10, y.e]).filter((t) => t > 0);
     let pos = a;
     return teile.map((ab) => { const s = { von: pos, ab, bis: pos - ab, stelle: L.stelleVon(ab) }; pos -= ab; return s; });
   };
-  L.kette = (mit) => Object.assign({ art: 'kette' }, L.halbAufgabe(mit));
+  L.kette = (mit, zweistellig) => Object.assign({ art: 'kette' }, L.halbAufgabe(mit, zweistellig));
 
   // Route: Von a nach a − b mit Sprung-Chips. Dazu ein paar Chips, die verlocken, aber nicht passen
-  L.route = (mit) => {
-    const t = L.halbAufgabe(mit), y = L.stellen(t.b);
+  L.route = (mit, zweistellig) => {
+    const t = L.halbAufgabe(mit, zweistellig), y = L.stellen(t.b);
     const noetig = L.kettenSchritte(t.a, t.b).map((s) => s.ab);
     const verbot = new Set([...noetig, y.e]); // y.e: ohne Zerlegung ist es nötig, mit Zerlegung würde es die Zerlegung umgehen
     const kandidaten = L.misch([y.z, y.h * 10, y.e * 10, (y.h + 1) * 100, (y.z + 1) * 10, y.h, y.e + 1, y.z * 100].filter((n) => n > 0 && n < 1000));
@@ -722,7 +733,7 @@
   };
 
   // Tresor: a − ? = c, der Code ist b (alle Ziffern von c sind kleiner als die von a, also hat b keine Null)
-  L.tresor = () => { const t = L.platzAufgabe(); return { art: 'tresor', a: t.a, b: t.b, c: t.a - t.b }; };
+  L.tresor = (zweistellig) => { const t = L.platzAufgabe(zweistellig); return { art: 'tresor', a: t.a, b: t.b, c: t.a - t.b }; };
 
   /* Rechengeschichten: Es wird immer etwas weniger, also rechnet man a − b.
    * weg:  Am Anfang a, b gehen weg, gefragt ist der Rest (c).  Passende Gleichung: a − b = ?
@@ -769,9 +780,9 @@
     anfang: 'Am Anfang waren es mehr. Diese Zahl steht ganz vorn.',
   };
   // Zur Geschichte gehört eine Gleichung: weg → a − b = ?, rest → a − ? = b. Beide ergeben a − b für die Lücke.
-  L.geschichte = (mit) => {
+  L.geschichte = (mit, zweistellig) => {
     const g = L.eins(L.GESCHICHTEN), typ = L.eins(['weg', 'rest']);
-    const t = L.halbAufgabe(mit), c = t.a - t.b, { a, b } = t;
+    const t = L.halbAufgabe(mit, zweistellig), c = t.a - t.b, { a, b } = t;
     const M = L.OP['-'];
     const fuelle = (text) => text.replace('{a}', a).replace('{b}', b).replace('{c}', c);
     const gl = (text, ok, tipp) => ({ text, ok, tipp });
@@ -800,7 +811,10 @@
       if (x.e < b) typisch.push(L.zahl(x.h, x.z, b - x.e));
     } else {
       const r1 = a - y.h * 100, r2 = r1 - y.z * 10;
-      typisch.push(r2, r1 - y.e, a - y.z * 10 - y.e);
+      typisch.push(r2, r1 - y.e);
+      if (y.h) typisch.push(a - y.z * 10 - y.e);
+      // HZE − ZE: Zehner und Einer werden verwechselt oder die Zehnerziffer als Einer abgezogen (485 − 37)
+      else typisch.push(a - y.z - y.e, a - y.e * 10 - y.z);
       if (y.e > x.e) typisch.push(L.zahl(x.h - y.h, x.z - y.z, y.e - x.e), L.zahl(x.h - y.h, x.z - y.z, 10 + y.e - x.e));
       typisch.push(c + 10, c - 10);
     }
@@ -818,17 +832,17 @@
     const t = L.zwergRiese().zeilen[L.eins([1, 2])];
     return L.halbBallons({ a: t.a, b: t.b });
   };
-  L.ballonSchritte = (mit) => { const t = L.halbAufgabe(mit); return L.halbBallons(t); };
+  L.ballonSchritte = (mit, zweistellig) => L.halbBallons(L.halbAufgabe(mit, zweistellig));
   // dieselben Aufgaben mit anderer Darstellung: vier Rennautos, nur eines hat die richtige Startnummer
   L.halbRennauto = (t) => Object.assign({ art: 'rennauto', op: '-', optionen: L.misch([t.a - t.b, ...L.halbFalsche(t.a, t.b).slice(0, 3)]) }, t);
-  L.rennautoSchritte = (mit) => L.halbRennauto(L.halbAufgabe(mit));
+  L.rennautoSchritte = (mit, zweistellig) => L.halbRennauto(L.halbAufgabe(mit, zweistellig));
   // dasselbe mit Bogenschießen: fünf Zielscheiben, auf eine davon trifft der Pfeil
   L.halbBogen = (t) => Object.assign({ art: 'bogenschiessen', op: '-', optionen: L.misch([t.a - t.b, ...L.halbFalsche(t.a, t.b).slice(0, 4)]) }, t);
-  L.bogenSchritte = (mit) => L.halbBogen(L.halbAufgabe(mit));
+  L.bogenSchritte = (mit, zweistellig) => L.halbBogen(L.halbAufgabe(mit, zweistellig));
 
   // Friedas Rechnungen mit Schritten: zwei von vier sind falsch
-  L.friedaHalb = (mit) => {
-    const aufgaben = Array.from({ length: 4 }, () => L.halbAufgabe(mit === 'mix' ? L.eins([true, false]) : mit));
+  L.friedaHalb = (mit, zweistellige = 0) => {
+    const aufgaben = L.zweistellige(4, zweistellige).map((zw) => L.halbAufgabe(mit === 'mix' ? L.eins([true, false]) : mit, zw));
     const falsch = L.misch([0, 1, 2, 3]).slice(0, 2);
     return {
       art: 'friedafehler', halb: true,
@@ -866,12 +880,15 @@
       return `Die Einer reichen nicht. Zerlege die ${b}: erst ${x.e} wegnehmen bis ${a - x.e}, dann noch ${b - x.e}.`;
     }
     const r1 = a - y.h * 100, r2 = r1 - y.z * 10;
+    const zweistellig = y.h === 0;   // HZE − ZE: kein Hunderter-Schritt
     if (getippt === r2) return `Die Einer fehlen noch. Rechne noch ${y.e} weg: ${r2} − ${y.e}.`;
-    if (getippt === a - y.z * 10 - y.e) return 'Die Hunderter fehlen noch. Rechne zuerst die Hunderter.';
-    if (getippt === r1 - y.e) return 'Die Zehner fehlen noch. Rechne nach den Hundertern die Zehner.';
+    if (!zweistellig && getippt === a - y.z * 10 - y.e) return 'Die Hunderter fehlen noch. Rechne zuerst die Hunderter.';
+    if (getippt === r1 - y.e) return zweistellig ? 'Die Zehner fehlen noch. Rechne zuerst die Zehner.' : 'Die Zehner fehlen noch. Rechne nach den Hundertern die Zehner.';
+    if (zweistellig && getippt === a - y.z - y.e) return `Die ${y.z} steht bei den Zehnern und ist ${y.z * 10} wert. Rechne ${a} − ${y.z * 10}.`;
+    if (zweistellig && getippt === a - y.e * 10 - y.z) return `Schau genau: ${b} hat ${y.z} Zehner und ${y.e} Einer.`;
     if (y.e > x.e) {
       return `Bei den Einern geht ${x.e} − ${y.e} nicht. Zerlege die ${y.e}: erst ${x.e}, dann ${y.e - x.e}.`;
     }
-    return 'Rechne in drei Schritten: erst die Hunderter, dann die Zehner, dann die Einer.';
+    return zweistellig ? 'Rechne in zwei Schritten: erst die Zehner, dann die Einer.' : 'Rechne in drei Schritten: erst die Hunderter, dann die Zehner, dann die Einer.';
   };
 })(typeof window !== 'undefined' ? window : globalThis);
