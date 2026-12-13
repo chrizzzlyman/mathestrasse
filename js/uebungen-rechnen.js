@@ -510,7 +510,7 @@
     const loch = el('span', { class: 'loch' }, '?');
     const himmel = el('div', { class: 'ballonhimmel' }, a.optionen.map((n, j) => {
       const k = el('button', {
-        type: 'button', class: 'ballon', style: `--farbe:${farben[j % 5]};--versatz:${(j * 37) % 40}px;--takt:${j * -0.7}s`,
+        type: 'button', class: 'ballon', style: `--farbe:${farben[j % 5]};--versatz:${((j * 37) % 40) / 16}rem;--takt:${j * -0.7}s`,
       }, el('span', {}, n));
       k.addEventListener('click', () => {
         if (n === richtig) {

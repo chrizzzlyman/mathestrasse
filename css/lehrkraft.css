@@ -1,24 +1,24 @@
 /* Lehrkraft-Ansicht: dieselbe Farbwelt wie die Straße, aber ruhig und übersichtlich. */
 body.lk { background: #eef3fd; font-size: 1rem; }
 body.lk #app { display: block; }
-.lk-inhalt { padding: 1.2rem 1rem 3rem; max-width: 1200px; margin: 0 auto; }
+.lk-inhalt { padding: 1.2rem 1rem 3rem; max-width: 75rem; margin: 0 auto; }
 .lk-titel { display: flex; align-items: center; gap: .8rem; font-family: var(--anzeige); font-size: 1.1rem; }
 .lk-titel .strassenschild { font-size: 1.1rem; }
-.lk-karte { background: var(--papier); border-radius: 22px; box-shadow: var(--schatten); padding: 1.2rem; margin-bottom: 1.2rem; }
-.lk-karte.schmal { max-width: 430px; margin: 4rem auto; padding: 1.6rem; display: flex; flex-direction: column; gap: .65rem; }
+.lk-karte { background: var(--papier); border-radius: 1.375rem; box-shadow: var(--schatten); padding: 1.2rem; margin-bottom: 1.2rem; }
+.lk-karte.schmal { max-width: 26.875rem; margin: 4rem auto; padding: 1.6rem; display: flex; flex-direction: column; gap: .65rem; }
 .lk-karte.schmal h1 { margin: .4rem 0 0; font-size: 1.6rem; }
 .lk-karte ul { margin: .5rem 0; padding-left: 1.2rem; }
-.lk input, .lk select { font: inherit; padding: .55rem .75rem; border: 2px solid var(--kante); border-radius: 12px; background: var(--papier); min-width: 0; }
+.lk input, .lk select { font: inherit; padding: .55rem .75rem; border: 0.125rem solid var(--kante); border-radius: 0.75rem; background: var(--papier); min-width: 0; }
 .lk input[type='number'] { width: 6rem; }
-.lk pre { white-space: pre-wrap; word-break: break-all; background: var(--flaeche); padding: .8rem; border-radius: 12px; user-select: all; }
+.lk pre { white-space: pre-wrap; word-break: break-all; background: var(--flaeche); padding: .8rem; border-radius: 0.75rem; user-select: all; }
 .leiste { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-bottom: .9rem; }
 .klein { font-size: .9rem; }
 .lk a { color: var(--schild); }
 
-.tabellenrahmen { overflow-x: auto; background: var(--papier); border-radius: 18px; box-shadow: var(--schatten); }
+.tabellenrahmen { overflow-x: auto; background: var(--papier); border-radius: 1.125rem; box-shadow: var(--schatten); }
 .lk table { border-collapse: separate; border-spacing: 0; width: 100%; }
-.lk th, .lk td { border-right: 1px solid var(--linie); border-bottom: 1px solid var(--linie); padding: .4rem; text-align: center; white-space: nowrap; }
-.lk th.raum { height: 142px; vertical-align: bottom; }
+.lk th, .lk td { border-right: 0.0625rem solid var(--linie); border-bottom: 0.0625rem solid var(--linie); padding: .4rem; text-align: center; white-space: nowrap; }
+.lk th.raum { height: 8.875rem; vertical-align: bottom; }
 .lk th.raum span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 400; }
 .lk .etagenspalte { background: var(--hell); font-family: var(--anzeige); }
 .lk .kindspalte { position: sticky; left: 0; background: var(--papier); text-align: left; z-index: 1; }
@@ -26,33 +26,33 @@ body.lk #app { display: block; }
 .lk th small { display: block; font-weight: 400; color: var(--leise); }
 .lk td small { display: block; font-size: .75rem; }
 .lk td .sterne { gap: 0; }
-.lk td .stern { width: 15px; height: 15px; }
+.lk td .stern { width: 0.9375rem; height: 0.9375rem; }
 .lk td.leer { color: #9aa5c0; }
 .lk td.s1 { background: #ffe6d3; }
 .lk td.s2 { background: #fff4c2; }
 .lk td.s3 { background: #daf3d3; }
 .lk tr.summe > * { font-weight: 700; background: var(--flaeche); }
-.tierbild.mini { --g: 34px; box-shadow: none; }
+.tierbild.mini { --g: 2.125rem; box-shadow: none; }
 
 .kinderliste { list-style: none; margin: 0; padding: 0 !important; display: flex; flex-direction: column; gap: .7rem; }
 .kinderliste li { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
 .kinderliste .wer { flex: 0 0 12rem; }
 .kinderliste input { flex: 1 1 10rem; }
 
-.qr-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: .9rem; }
-.qr-karte { display: flex; align-items: center; gap: .8rem; background: #fff; border: 2px dashed #7d89a8; border-radius: 18px; padding: .8rem; break-inside: avoid; }
-.qr { width: 140px; flex: 0 0 140px; }
+.qr-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(19.375rem, 1fr)); gap: .9rem; }
+.qr-karte { display: flex; align-items: center; gap: .8rem; background: #fff; border: 0.125rem dashed #7d89a8; border-radius: 1.125rem; padding: .8rem; break-inside: avoid; }
+.qr { width: 8.75rem; flex: 0 0 8.75rem; }
 .qr svg { width: 100%; height: auto; }
 .qr-wer { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; }
 .qr-wer .strassenschild { font-size: .95rem; }
-.tierbild.qr-tier { --g: 66px; box-shadow: none; }
+.tierbild.qr-tier { --g: 4.125rem; box-shadow: none; }
 .qr-name { font-family: var(--anzeige); font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
 
 @media print {
   html, body.lk { background: #fff; }
   /* Plaketten und Schild sollen auch ohne „Hintergrundgrafiken drucken“ farbig bleiben */
   .qr-karte * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .qr-wer .strassenschild { box-shadow: 0 0 0 3px var(--schild); }
+  .qr-wer .strassenschild { box-shadow: 0 0 0 0.1875rem var(--schild); }
   .nicht-drucken { display: none !important; }
   .lk-inhalt { padding: 0; max-width: none; }
   .qr-karten { grid-template-columns: 1fr 1fr; gap: 4mm; }
@@ -60,7 +60,7 @@ body.lk #app { display: block; }
   @page { margin: 10mm; }
 }
 .lk td.abzeichenzahl { font-weight: 700; cursor: help; }
-.zeitform { max-width: 600px; margin: 0 auto 1.2rem; display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
+.zeitform { max-width: 37.5rem; margin: 0 auto 1.2rem; display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
 .zeitform h2, .zeitform p, .zeitform .leiste { margin: 0; }
 .zeitform ul { color: var(--leise); }
 .zeitform .zurzeit { font-family: var(--anzeige); font-weight: 800; font-size: 1.1rem; }

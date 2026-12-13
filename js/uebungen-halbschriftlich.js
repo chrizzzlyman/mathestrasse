@@ -35,7 +35,7 @@
   }, 'wahl')));
 
   /* ---------- Zwerg und Riese ---------- */
-  const zwerg = (hoehe) => `<svg class="zwerg" style="height:${hoehe}px" viewBox="0 0 40 64" aria-hidden="true">
+  const zwerg = (hoehe) => `<svg class="zwerg" style="height:${hoehe / 16}rem" viewBox="0 0 40 64" aria-hidden="true">
     <rect x="9" y="35" width="22" height="20" rx="6" fill="#3b7fe0"/><rect x="9" y="47" width="22" height="3" fill="#2a5db0"/>
     <rect x="10" y="55" width="8" height="6" rx="3" fill="#6b4a2f"/><rect x="22" y="55" width="8" height="6" rx="3" fill="#6b4a2f"/>
     <path d="M10 27q10 30 20 0z" fill="#f3f4f7" stroke="#cdd2de" stroke-width="1"/>
@@ -547,7 +547,8 @@
     const zumMaterial = (unten) => requestAnimationFrame(() => {
       if (weg) return;
       const m = w.matte.getBoundingClientRect(), u = (unten || w.korb).getBoundingClientRect();
-      const ziel = m.top < 70 ? m.top - 76 : Math.min(Math.max(u.bottom - window.innerHeight + 8, 0), m.top - 76);
+      const k = MH.skala();
+      const ziel = m.top < 70 * k ? m.top - 76 * k : Math.min(Math.max(u.bottom - window.innerHeight + 8, 0), m.top - 76 * k);
       if (Math.abs(ziel) > 2) window.scrollBy({ top: ziel, behavior: 'smooth' });
     });
 

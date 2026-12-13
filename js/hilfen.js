@@ -58,6 +58,8 @@
   /* ---------- Töne ---------- */
   let klang = null;
   MH.stumm = () => MH.hole('mh.stumm', false);
+  // Wie viel größer die Seite gerade gezeichnet wird als bei 16 px (auf großen Bildschirmen wächst die Schrift mit)
+  MH.skala = () => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
   MH.ton = (art) => {
     if (MH.stumm()) return;
     try {

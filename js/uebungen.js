@@ -259,7 +259,7 @@
     const farben = ['#ef4a3f', '#ffc531', '#43b649', '#2f8ae6', '#a163d6'];
     const himmel = el('div', { class: 'ballonhimmel' }, a.zahlen.map((n, j) => {
       const k = el('button', {
-        type: 'button', class: 'ballon', style: `--farbe:${farben[j % 5]};--versatz:${(j * 37) % 50}px;--takt:${j * -0.7}s`,
+        type: 'button', class: 'ballon', style: `--farbe:${farben[j % 5]};--versatz:${((j * 37) % 50) / 16}rem;--takt:${j * -0.7}s`,
       }, el('span', {}, n));
       k.addEventListener('click', () => {
         if (n === sortiert[i]) {

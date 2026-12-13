@@ -45,6 +45,16 @@ Alle weiteren Werte stehen oben in `css/stil.css`.
   (wischen geht auch).
 - Bewegung sparsam und als Antwort auf eine Handlung. „Bewegung reduzieren“ wird beachtet.
 
+## Größen: alles in rem
+
+Längen im CSS stehen in `rem`, nicht in `px` (Ausnahme: Bedingungen in `@media`, sie beziehen sich auf das Fenster).
+Auf Bildschirmen ab 1280 Pixeln Breite (PC, Whiteboard) wächst die Schrift der Seite von 16 px bis höchstens 32 px
+mit, und damit alles andere. Die Größe richtet sich nach der Fensterhöhe, so bleibt jede Übung ohne Scrollen sichtbar:
+Die Seite wirkt dann wie ein Fenster mit etwa 760 Pixeln Höhe. Deshalb gelten die Regeln für flache Fenster
+(`max-height: 860px` und `780px`) auch dort, über eine Bedingung zum Seitenverhältnis (`min-aspect-ratio`).
+Unter 1280 Pixeln Breite (Tablet, Handy) und bei kleinen Laptop-Fenstern bleibt alles wie vorher bei 16 px.
+Neue Größen also in `rem` angeben (`px / 16`). Im JavaScript Pixelwerte nicht festschreiben, `MH.skala()` gibt den Faktor an.
+
 ## Keine Emojis und Symbol-Schriftzeichen
 
 Manche Geräte zeigen sie nur als Rechteck. Stattdessen Bilddateien aus `assets/` oder `MH.symbol(name)`
@@ -72,5 +82,5 @@ Bekommt ein bestehendes Haus neue Zimmer, sind dort „Richtfest“ und „Goldh
   (`js/uebungen-spiele.js`, Stile unter „Mathehaus 12: Spielformate“ in `css/stil.css`).
 - Jedem Zimmer ein `bild` geben (siehe README).
 - Zwei besondere Abzeichen über `abzeichen` in der Haus-Datei festlegen.
-- Neue Bildschirme in Handy-, Tablet- (quer: ohne Scrollen bis „Prüfen“) und sehr breiter Größe ansehen:
+- Neue Bildschirme in Handy-, Tablet- (quer: ohne Scrollen bis „Prüfen“), PC- (1920 × 960) und sehr breiter Größe ansehen:
   nichts darf seitlich überstehen, und die Hügel dürfen oben nicht abgeschnitten sein.
